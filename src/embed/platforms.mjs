@@ -228,7 +228,20 @@ async function resolveInstagramShare(target, requestSignal) {
   return null;
 }
 
-function preview(target, post) {
+function fluxerMedia(fields, entries) {
+  const images = [...new Set(entries.map(item => item.poster).filter(Boolean))].slice(0, 10);
+  const video = entries.find(item => /\.(?:mp4|webm|mov)$/i.test(new URL(item.url).pathname));
+  if (video) {
+    const extension = new URL(video.url).pathname.split('.').at(-1).toLowerCase();
+    fields['og:type'] = 'video.other';
+    fields['og:video'] = video.url;
+    fields['og:video:secure_url'] = video.url;
+    fields['og:video:type'] = { mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime' }[extension];
+  }
+  return images.map(url => ['og:image', url]);
+}
+
+function preview(target, post, fluxer) {
   const title = visibleText(post.author?.name).slice(0, 140) || target.label;
   const text = displayText(post).slice(0, 12000);
   const timestamp = platformTimestamp(target.provider, post);
@@ -239,10 +252,12 @@ function preview(target, post) {
   const fields = { 'og:title': title, 'og:description': [twitch?.details, text, quote.plain, engagement, twitch?.duration, timestamp ? utcTime(timestamp) : ''].filter(Boolean).join('\n\n'),
     'og:url': target.post, 'og:type': 'website', 'theme-color': '#a855f7', 'twitter:card': 'summary_large_image' };
   const poster = entries.find(item => item.poster)?.poster;
-  if (poster) fields['og:image'] = poster;
-  const metadata = Object.entries(fields).map(([key, value]) => '<meta property="' + key + '" content="' + escapedHtml(value) + '">').join('');
+  if (poster && !fluxer) fields['og:image'] = poster;
+  const images = fluxer ? fluxerMedia(fields, entries) : [];
+  const metadata = [...Object.entries(fields), ...images]
+    .map(([key, value]) => '<meta property="' + key + '" content="' + escapedHtml(value) + '">').join('');
   const handle = target.provider === 'mastodon' ? mastodonHandle(post.author) : handleOf(post.author?.screen_name);
-  const card = renderDiscordCard({
+  const card = fluxer ? '' : renderDiscordCard({
     name: title.replace(/\n/g, ' '),
     handle,
     profile: profileLink(target.provider, handle),
@@ -264,8 +279,43 @@ function preview(target, post) {
 const UPSTREAM_FALLBACK = 'https://github.com/FxEmbed/FxEmbed';
 const FORK_FALLBACK = 'https://github.com/nyxbydesign/FxEmbed';
 
-async function stockFallback(worker, request, env, context) {
+async function fluxerStockHTML(response) {
+  if (response.status !== 200 || !response.body ||
+      !/^text\/html(?:;|$)/i.test(response.headers.get('content-type') || '') ||
+      response.headers.has('content-encoding')) return response;
+  const reader = response.clone().body.getReader();
+  const decoder = new TextDecoder();
+  let html = '', size = 0;
+  try {
+    for (;;) {
+      const row = await reader.read();
+      if (row.done) break;
+      size += row.value.length;
+      if (size > 524288) {
+        void reader.cancel().catch(() => undefined);
+        return response;
+      }
+      html += decoder.decode(row.value, { stream: true });
+    }
+  } catch {
+    return response;
+  } finally {
+    reader.releaseLock();
+  }
+  html += decoder.decode();
+  const cleaned = html.replace(/<meta\s+http-equiv=["']refresh["'][^>]*>/gi, '');
+  if (cleaned === html) return response;
+  void response.body.cancel().catch(() => undefined);
+  const headers = new Headers(response.headers);
+  headers.delete('content-length');
+  headers.delete('etag');
+  if (headers.get('vary') !== '*') headers.append('vary', 'User-Agent');
+  return new Response(cleaned, { status: 200, statusText: response.statusText, headers });
+}
+
+async function stockFallback(worker, request, env, context, fluxer) {
   const response = await worker.fetch(request, env, context);
+  if (fluxer && response.status === 200) return fluxerStockHTML(response);
   if (response.status !== 302 || response.headers.get('location') !== UPSTREAM_FALLBACK) return response;
 
   // A configured base can intentionally lead to the same URL on a real profile route.
@@ -286,6 +336,8 @@ export function withPlatformRoutes(worker, publicHost) {
       if (url.hostname !== publicHost || !['GET', 'HEAD'].includes(request.method)) {
         return worker.fetch(request, env, context);
       }
+      const userAgent = request.headers.get('user-agent') || '';
+      const fluxer = /(?:^|[\s;(])Fluxerbot\/\d+(?:\.\d+)*(?=[\s;)]|$)/i.test(userAgent);
       let path = url.pathname;
       const publicExtra = publicExtraTarget(path, url.search);
       let target = publicExtra || pathTarget(path);
@@ -301,14 +353,13 @@ export function withPlatformRoutes(worker, publicHost) {
               checkTwitch: fetchTwitchPublic
             });
           } catch { /* Leave unconfirmed bare links to the original X worker. */ }
-          if (!resolved) return stockFallback(worker, request, env, context);
+          if (!resolved) return stockFallback(worker, request, env, context, fluxer);
           path = resolved.path;
         }
         target = pathTarget(path);
-        if (!target) return stockFallback(worker, request, env, context);
+        if (!target) return stockFallback(worker, request, env, context, fluxer);
       }
-      const userAgent = request.headers.get('user-agent') || '';
-      if (!/Discordbot\b/i.test(userAgent) || target.redirectOnly) return redirectToProvider(target.post);
+      if ((!fluxer && !/Discordbot\b/i.test(userAgent)) || target.redirectOnly) return redirectToProvider(target.post);
       if (target.share) {
         const resolvedShare = await resolveInstagramShare(target, request.signal);
         if (!resolvedShare) return redirectToProvider(target.post);
@@ -322,7 +373,7 @@ export function withPlatformRoutes(worker, publicHost) {
               signal: request.signal
             }), Object.freeze({}), context));
         if (post?.provider === target.provider && post.author && (!target.id || post.id === target.id)) {
-          return preview(target, post);
+          return preview(target, post, fluxer);
         }
       } catch {
         if (publicExtra) return redirectToProvider(target.post);
