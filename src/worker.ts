@@ -8,6 +8,7 @@ import { Strings } from './strings';
 import { Constants } from './constants';
 import { withPlatformRoutes } from './embed/platforms.mjs';
 import { withNativeRoutes } from './embed/native-preview.mjs';
+import { withUsageStats } from './embed/usage-stats.mjs';
 import {
   setBlueskyProviderEnv,
   setBlueskyProxyRuntime
@@ -341,8 +342,11 @@ const worker = {
 };
 
 export default Constants.CUSTOM_EMBED_HOST
-  ? withNativeRoutes(
-      withPlatformRoutes(worker, Constants.CUSTOM_EMBED_HOST),
+  ? withUsageStats(
+      withNativeRoutes(
+        withPlatformRoutes(worker, Constants.CUSTOM_EMBED_HOST),
+        Constants.CUSTOM_EMBED_HOST
+      ),
       Constants.CUSTOM_EMBED_HOST
     )
   : worker;

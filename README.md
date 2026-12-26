@@ -90,6 +90,12 @@ These routes can show a title, author, artwork, or stats. Playback and interacti
 | **Newgrounds** | `/portal/view/ID`, `/art/view/ARTIST/TITLE`, or `/audio/listen/ID`. Previews require public, Everyone-rated metadata. |
 | **Iwara** | `/iwara/video/ID` or `/iwara/image/ID`. Previews use public metadata from general-rated posts. |
 
+## Usage stats
+
+Open `/stats` for the last 24 UTC hours and seven UTC calendar days, with totals by service. The same link previews in Discord and Fluxer. The counters cover recognized GET requests that reach the origin and separate HTML previews, redirects, and failures. Repeated requests count separately. Stats, health checks, static assets, and unrelated paths are excluded. History starts when tracking begins.
+
+Stats retain anonymous aggregate counts only. There are no stored URLs, visitor IDs, or request logs. The Worker build keeps a separate in-memory window per instance. The dedicated Node deployment stores its aggregate window in its private service state.
+
 ## Self-host
 
 Use a supported, fully patched Node.js LTS release, such as Node 24. Clone the fork so the build can read Git release metadata.
