@@ -67,7 +67,7 @@ These examples show paths on the embed host. A preview depends on what the provi
 - **Short links.** Unprefixed `/share/CODE` keeps Instagram routing. Use `/facebook/share/CODE` or `/threads/share/CODE` for the other providers. A numeric `/reel/ID` selects Facebook. Use `/instagram/reel/CODE` to select Instagram explicitly. Unprefixed `/t/CODE` selects TikTok for recognizable TikTok codes and Threads otherwise. Use `/tiktok/t/CODE` or `/threads/t/CODE` to choose directly.
 - **Bluesky.** Custom-domain handles and supported DIDs are looked up only on Bluesky's public AppView.
 - **YouTube in X posts.** Native X video can play inline when the client supports it. A YouTube player inside an X post is represented in the shared Discord card by a thumbnail and original YouTube link. Open that link for YouTube playback.
-- **Instagram.** `/stories/NAME/ID` and `/instagram/stories/NAME/ID` open on Instagram, where sign-in may be required. `/share/reel/CODE` and `/instagram/share/reel/CODE` can preview when Instagram redirects to a public post.
+- **Instagram.** `/stories/NAME/ID` can show public metadata where Instagram supplies it. Other stories open on Instagram, where sign-in may be required. `/share/reel/CODE` and `/instagram/share/reel/CODE` can preview when Instagram redirects to a public post.
 - **TikTok.** A video that needs the upstream cookie-bearing proxy uses its public poster when available.
 - **Mastodon.** The supported instance is `mastodon.social`. `/mastodon.social/@NAME/ID` and `/@NAME@mastodon.social/ID` also work.
 - **Twitch.** Cards can show public titles, artwork, and available channel or clip details. Clips whose public metadata supplies no direct video get a poster and Watch link. Open Twitch to watch streams or full VODs.
@@ -78,15 +78,15 @@ These routes can show a title, author, artwork, or stats. Playback and interacti
 
 | Platform | Example path |
 | --- | --- |
-| **Facebook** | `/PAGE/posts/ID`, `/watch?v=ID`, or `/facebook/reel/ID` |
-| **Reddit** | `/r/SUBREDDIT/comments/ID/TITLE`. Profile and individual comment links open Reddit. |
+| **Facebook** | `/PAGE/posts/ID`, `/watch?v=ID`, `/facebook/reel/ID`, `/events/ID`, or `/groups/NAME` |
+| **Reddit** | `/r/SUBREDDIT/comments/ID/TITLE`. Public profile, post, and comment links can preview when Reddit publishes matching metadata. |
 | **Tumblr** | `/BLOG/ID` or `/tumblr/BLOG/post/ID` |
 | **Pinterest** | `/pin/ID` or `/pinterest/short/CODE` |
 | **Pixiv** | `/artworks/ID` or `/i/ID` |
 | **Fur Affinity** | `/view/ID` or `/furaffinity/view/ID` for general-rated submissions |
-| **DeviantArt** | `/ARTIST/art/TITLE-ID` |
-| **Spotify** | `/track/ID`, `/album/ID`, `/playlist/ID`, or `/embed/track/ID` |
-| **Bilibili** | `/video/BV1234567890` for public video metadata. Series and articles open Bilibili. |
+| **DeviantArt** | `/ARTIST/art/TITLE-ID`, `/deviation/ID`, or `/ARTIST/journal/TITLE-ID` |
+| **Spotify** | `/track/ID`, `/album/ID`, `/playlist/ID`, `/embed/track/ID`, or `/spotify/user/NAME` |
+| **Bilibili** | `/video/BV1234567890`, `/bangumi/play/epID`, `/bangumi/play/ssID`, or `/audio/auID` for public metadata. Unavailable series entries and articles open Bilibili. |
 
 ### Opens the original site
 
