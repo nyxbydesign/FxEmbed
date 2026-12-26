@@ -1,161 +1,139 @@
-# FxEmbed <img src="https://raw.githubusercontent.com/FxEmbed/FxEmbed/main/assets/logos/fxembed.svg" height="24">
+<p align="center">
+  <a href="https://gothgirl.pics/jack/status/20">
+    <img src="./assets/nyx/social-preview.png" width="100%" alt="FxEmbed with a purple link preview card in a moonlit scene">
+  </a>
+</p>
 
-The Nyx fork adds [custom Discord cards and automatic provider routing](#custom-discord-cards) for self-hosted instances. The badges and upstream project links below describe FxEmbed.
+<p align="center"><strong>Self-hosted link previews with purple Discord cards and Open Graph media for Fluxer.</strong></p>
 
-## Home of FxTwitter, FixupX, and FxBluesky
+<p align="center">
+  <a href="#supported-platforms"><img src="https://img.shields.io/badge/routes-18%20platforms-6D28D9?style=flat-square" alt="Routes for 18 platforms"></a>
+  <a href="#what-your-chat-app-gets"><img src="https://img.shields.io/badge/previews-Discord%20%26%20Fluxer-7C3AED?style=flat-square" alt="Discord and Fluxer previews"></a>
+  <a href="./LICENSE.md"><img src="https://img.shields.io/badge/license-MIT-8B5CF6?style=flat-square" alt="MIT license"></a>
+</p>
 
-### Embed videos, polls, quotes, translations, & more on Discord, Telegram, and others!
+<p align="center">
+  <a href="https://gothgirl.pics/jack/status/20">Live example</a> ·
+  <a href="#share-a-link">Share a link</a> ·
+  <a href="#supported-platforms">Platforms</a> ·
+  <a href="#self-host">Self-host</a>
+</p>
 
-[![Crowdin][crowdinbadge]][crowdin]
-[![esbuild][buildbadge]][build]
-[![Tests][testsbadge]][tests]
-[![Status][statusbadge]][status]
-[![License][licensebadge]][license]
+## Share a link
 
-<!-- Links & Badges -->
+Replace the hostname with [gothgirl.pics](https://gothgirl.pics/jack/status/20) and keep the path. Paste the resulting URL into Discord or Fluxer.
 
-[build]: https://github.com/FxEmbed/FxEmbed/actions/workflows/build.yml
-[buildbadge]: https://github.com/FxEmbed/FxEmbed/actions/workflows/build.yml/badge.svg
-[tests]: https://github.com/FxEmbed/FxEmbed/actions/workflows/tests.yml
-[testsbadge]: https://github.com/FxEmbed/FxEmbed/actions/workflows/tests.yml/badge.svg
-[license]: https://github.com/FxEmbed/FxEmbed/blob/main/LICENSE.md
-[licensebadge]: https://img.shields.io/github/license/FxEmbed/FxEmbed
-[status]: https://status.fxtwitter.com
-[statusbadge]: https://status.fxtwitter.com/api/badge/8/uptime/720?label=Uptime%2030d
-[crowdinbadge]: https://badges.crowdin.net/fxtwitter/localized.svg
-[crowdin]: https://crowdin.com/project/fxtwitter
+**Original**
 
-### `twitter.com`: Add `fx` before your `twitter.com` link
+```text
+https://x.com/jack/status/20
+```
 
-### `x.com`: Add `fixup` before your `x.com` link
+**Share**
 
-### `bsky.app`: Add `fx` before your `bsky.app` link
+```text
+https://gothgirl.pics/jack/status/20
+```
 
-## [Documentation](https://docs.fxembed.com)
+<p align="center">
+  <img src="./assets/nyx/card-guide.png" width="100%" alt="Illustrated purple preview card with callouts for the linked handle, media gallery, and post time">
+</p>
 
-## [API Reference](https://docs.fxembed.com/api/introduction)
+> [!IMPORTANT]
+> Use a provider prefix when a path is ambiguous. For example, `/twitch/NAME` selects Twitch directly. A bare name keeps its X route when X confirms the profile or the lookup is inconclusive. An exact Twitch match can win when X reports no profile, and unambiguous Twitch clip names can resolve directly.
 
-## [Self-Hosting Guide](https://docs.fxembed.com/deployment)
+## What your chat app gets
 
-## Custom Discord cards
+- **Discord** renders the purple card with available author details, caption, gallery, engagement counts, and original post time.
+- **Fluxer** reads Open Graph text and artwork plus direct video metadata when available. It uses Fluxer's own preview layout.
+- **Browsers** open the original platform. The homepage and unmatched links that would redirect to upstream FxEmbed open this fork instead.
 
-This fork can render X, Bluesky, Instagram, TikTok, Threads, Mastodon and Twitch links in one Discord card layout. Set `CUSTOM_EMBED_HOST` to your public hostname to opt in. On that host, Discord gets the post preview and normal browsers open the original platform. The stock routes and layout remain available on your other configured hosts.
+## Supported platforms
 
-### Run locally with Node
+These examples show paths on the embed host. A preview depends on what the provider makes public. Private, expired, gated, and rate-limited posts may open at the source without a card.
 
-Use a supported, fully patched Node.js LTS release (Node 24 or newer).
+### Posts and clips
+
+| Platform | Automatic path or alias | Explicit path |
+| --- | --- | --- |
+| **X / Twitter** | `/NAME/status/ID` | `/NAME/status/ID` |
+| **Bluesky** | `/profile/NAME.bsky.social/post/KEY` | `/bluesky/profile/NAME.bsky.social/post/KEY` |
+| **Instagram** | `/p/CODE` or `/reel/CODE` | `/instagram/p/CODE` or `/instagram/reel/CODE` |
+| **TikTok** | `/@NAME/video/ID` or `/@NAME/photo/ID` | `/tiktok/@NAME/video/ID` or `/tiktok/@NAME/photo/ID` |
+| **Threads** | `/@NAME/post/CODE` | `/threads/@NAME/post/CODE` |
+| **Mastodon** | `/@NAME/ID` or `/users/NAME/statuses/ID` | `/mastodon/mastodon.social/@NAME/ID` |
+| **Twitch** | `/videos/ID`, `/clip/SLUG`, or `/NAME/clip/SLUG` | `/twitch/NAME`, `/twitch/videos/ID`, or `/twitch/clip/SLUG` |
+
+- **YouTube in X posts.** Native X video can play inline when the client supports it. A YouTube player inside an X post is represented in the shared Discord card by a thumbnail and original YouTube link. Open that link for YouTube playback.
+- **Instagram.** `/stories/NAME/ID` and `/instagram/stories/NAME/ID` open on Instagram, where sign-in may be required. `/share/reel/CODE` and `/instagram/share/reel/CODE` can preview when Instagram redirects to a public post.
+- **TikTok.** A video that needs the upstream cookie-bearing proxy uses its public poster when available.
+- **Mastodon.** The supported instance is `mastodon.social`. `/mastodon.social/@NAME/ID` and `/@NAME@mastodon.social/ID` also work.
+- **Twitch.** Cards can show public titles, artwork, and available channel or clip details. Clips whose public metadata supplies no direct video get a poster and Watch link. Open Twitch to watch streams or full VODs.
+
+### Public metadata
+
+These routes can show a title, author, artwork, or stats. Playback and interactive players stay on the original platform.
+
+| Platform | Example path |
+| --- | --- |
+| **Facebook** | `/PAGE/posts/ID`, `/watch?v=ID`, or `/facebook/reel/ID` |
+| **Reddit** | `/r/SUBREDDIT/comments/ID/TITLE` |
+| **Tumblr** | `/BLOG/ID` or `/tumblr/BLOG/post/ID` |
+| **Pinterest** | `/pin/ID` or `/pinterest/short/CODE` |
+| **Pixiv** | `/artworks/ID` |
+| **Fur Affinity** | `/view/ID` or `/furaffinity/view/ID` for general-rated submissions |
+| **DeviantArt** | `/ARTIST/art/TITLE-ID` |
+| **Spotify** | `/track/ID`, `/album/ID`, or `/playlist/ID` |
+| **Bilibili** | `/video/BV1234567890` for public video metadata. Series and articles open Bilibili. |
+
+### Opens the original site
+
+| Platform | Example path |
+| --- | --- |
+| **Newgrounds** | `/portal/view/ID`, `/art/view/ARTIST/TITLE`, or `/audio/listen/ID` |
+| **Iwara** | `/iwara/video/ID` or `/iwara/image/ID` |
+
+## Self-host
+
+Use a supported, fully patched Node.js LTS release, such as Node 24. Clone the fork so the build can read Git release metadata.
 
 ```sh
+git clone --branch gothgirl https://github.com/nyxbydesign/FxEmbed.git
+cd FxEmbed
 cp .env.example .env
 cp wrangler.example.toml wrangler.toml
+```
+
+Set your public hostname in `.env`. `CUSTOM_EMBED_HOST` enables the fork routing and previews. Include that hostname in `STANDARD_DOMAIN_LIST` for the upstream X realm.
+
+```dotenv
+CUSTOM_EMBED_HOST=embeds.example.com
+STANDARD_DOMAIN_LIST=embeds.example.com
+```
+
+```sh
 npm ci
 npm run build:atmosphere
 npm run build-local
 npm run start:node
 ```
 
-Before building, set both `CUSTOM_EMBED_HOST` and `STANDARD_DOMAIN_LIST` in `.env` to your hostname, for example `embeds.example.com`. Rebuild after changing either setting. The Node origin binds to `127.0.0.1:8787` by default (`PORT` overrides the port). A TLS reverse proxy should preserve your configured Host header. The same custom host setting also works with the upstream Worker build.
+The Node origin listens on `127.0.0.1:8787`. Set `PORT` to change the port. Point your TLS reverse proxy at the loopback origin and preserve the configured `Host` header. The preview lookups use public endpoints without signing in.
 
-You can usually replace the original hostname and keep the path. Explicit provider prefixes also work and can disambiguate a link.
+**Check the Fluxer response**
 
-| Platform | Inferred path on your embed host | Explicit path |
-| --- | --- | --- |
-| X / Twitter | `/NAME/status/ID` | `/NAME/status/ID` |
-| Bluesky | `/profile/NAME.bsky.social/post/KEY` | `/bluesky/profile/NAME.bsky.social/post/KEY` |
-| Instagram | `/p/CODE` or `/reel/CODE` | `/instagram/p/CODE` or `/instagram/reel/CODE` |
-| TikTok | `/@NAME/video/ID` or `/@NAME/photo/ID` | `/tiktok/@NAME/video/ID` or `/tiktok/@NAME/photo/ID` |
-| Threads | `/@NAME/post/CODE` | `/threads/@NAME/post/CODE` |
-| Mastodon | `/@NAME/ID` | `/mastodon/@NAME/ID` for `mastodon.social` |
-| Twitch | `/NAME`, `/videos/ID` or `/clip/SLUG` | `/twitch/NAME`, `/twitch/videos/ID` or `/twitch/clip/SLUG` |
-
-For a bare username or slug, the resolver keeps an X profile whenever X confirms it or the lookup is inconclusive. A unique Twitch match can win when the stock X profile endpoint reports that the user was not found. Use `/twitch/NAME` or `/twitch/clip/SLUG` when you need an explicit destination.
-
-The approved Mastodon instance is `mastodon.social`. Native `/@NAME@mastodon.social/ID`, `/users/NAME/statuses/ID`, and `/mastodon.social/@NAME/ID` paths also work. Instagram `/stories` and `/share` links point to Instagram, including their explicit `/instagram` forms. A share may get a preview when Instagram redirects it to a public post or Reel on the same service. Stories and sign-in-gated shares open on Instagram.
-
-These custom previews use public metadata. Login-gated posts and rate-limited provider responses may be unavailable. Twitch cards use the public title, artwork, and available channel or clip details. Clips whose public metadata has no playable file get a poster and a Watch button. TikTok media that requires the upstream cookie-bearing video proxy uses the public poster when available. Sites that require arbitrary external instance URLs are outside these custom routes.
-
-### More public links
-
-For these services, use the original path on your embed host. Keep the provider prefix for paths that would otherwise be ambiguous.
-
-| Service | Example path |
-| --- | --- |
-| Facebook | `/PAGE/posts/ID`, `/watch?v=ID`, or `/facebook/reel/ID` |
-| Reddit | `/r/SUBREDDIT/comments/ID/TITLE` |
-| Tumblr | `/BLOG/ID` or `/tumblr/BLOG/post/ID` |
-| Pinterest | `/pin/ID` or `/pinterest/short/CODE` |
-| Pixiv | `/artworks/ID` |
-| Fur Affinity | `/view/ID` |
-| DeviantArt | `/ARTIST/art/TITLE-ID` |
-| Newgrounds | `/portal/view/ID`, `/art/view/ARTIST/TITLE`, or `/audio/listen/ID` |
-| Spotify | `/track/ID`, `/album/ID`, or `/playlist/ID` |
-| Bilibili | `/video/BV…` |
-| Iwara | `/iwara/video/ID` |
-
-These cards may include public titles, author names, stats, and artwork when the provider supplies them. The original provider opens for redirects, login-gated or unavailable metadata, and the Newgrounds and Iwara routes. The extra previews do not stream provider audio or video or embed provider player HTML.
-
-The fork builds on FxEmbed by dangered wolf and the upstream contributors. The [MIT license](LICENSE.md) and upstream credits apply.
-
-## Docker
-
-FxEmbed is a Cloudflare Worker, so the Docker image runs the local Workers runtime through Wrangler rather than starting a plain Node.js server. The image uses `node:24-bookworm-slim` because Wrangler's `workerd` binary is glibc-linked and does not run reliably on Alpine/musl.
-
-Before building, copy and edit the local configuration files if you need custom domains, branding, or credentials:
-
-```bash
-cp .env.example .env
-cp wrangler.example.toml wrangler.toml
-cp branding.example.json branding.json
+```sh
+curl -H 'Host: embeds.example.com' \
+  -H 'User-Agent: Mozilla/5.0 (compatible; Fluxerbot/1.0; +https://fluxer.com)' \
+  http://127.0.0.1:8787/jack/status/20
 ```
 
-Build and run with Docker Compose:
+Set the hostname before building and rebuild when it changes. For the Workers runtime or Docker, see the [upstream self-hosting guide](https://docs.fxembed.com/deployment).
 
-```bash
-docker compose up -d --build
-```
+## Upstream and license
 
-The worker listens on `http://localhost:8787`. Because FxEmbed routes by the `Host` header, test a specific realm like this:
+Nyx is a fork of [FxEmbed](https://github.com/FxEmbed/FxEmbed) by dangered wolf and the upstream contributors. The fork uses the [MIT license](LICENSE.md).
 
-```bash
-curl -H "Host: fxtwitter.com" -H "User-Agent: Discordbot/2.0" "http://localhost:8787/user/status/123"
-```
-
-You can also open `http://localhost:8787/` without a `Host` header to see the local realm prefixes.
-
-Environment variables from `.env` are bundled during the Docker build, so rebuild the image after changing domain lists or other build-time configuration:
-
-```bash
-docker compose up -d --build
-```
-
-Runtime secrets such as `CREDENTIAL_KEY` and `EXCEPTION_DISCORD_WEBHOOK` can be supplied through your shell or Compose `.env` file. Stop the service with:
-
-```bash
-docker compose down
-```
-
-**Licensed under the permissive MIT license. Feel free to send a pull request!**
-
-## Star History
-
-<a href="https://star-history.dera.page/#FxEmbed/FxEmbed&Timeline">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://star-history.dera.page/svg?repos=FxEmbed/FxEmbed&type=Timeline&theme=dark" />
-    <source media="(prefers-color-scheme: light)" srcset="https://star-history.dera.page/svg?repos=FxEmbed/FxEmbed&type=Timeline" />
-    <img alt="Star History Chart" src="https://star-history.dera.page/svg?repos=FxEmbed/FxEmbed&type=Timeline" />
-  </picture>
-</a>
-
-## Bugs or issues?
-
-Feel free to [open an issue](https://github.com/FxEmbed/FxEmbed/issues)
-
-## Additional Credits
-
-[Mosaic](https://github.com/FxEmbed/mosaic) Multi-image combiner by [Antonio32A](https://github.com/Antonio32A) and improved by [Syfaro](https://github.com/Syfaro), [Deer Spangle](https://github.com/Deer-Spangle), and [dangered wolf](https://github.com/dangeredwolf)
-
-[Everyone else who has contributed to the main project!](https://github.com/FxEmbed/FxEmbed/graphs/contributors)
-
-## Disclaimer
-
-Twitter, Tweet, and X are trademarks of X Corp. This project is not affiliated in any way with X Corp or Twitter.
+[Upstream documentation](https://docs.fxembed.com) ·
+[Upstream API reference](https://docs.fxembed.com/api/introduction) ·
+[Upstream contributors and credits](https://github.com/FxEmbed/FxEmbed#additional-credits)

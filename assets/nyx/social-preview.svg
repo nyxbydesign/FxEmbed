@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="name description">
+<title id="name">FxEmbed</title>
+<desc id="description">Rich link previews for Discord and Fluxer. A violet link card frames a moonlit mountain range.</desc>
+<defs>
+<radialGradient id="glow" cx=".76" cy=".49" r=".6"><stop stop-color="#643bad"/><stop offset=".48" stop-color="#30204e"/><stop offset="1" stop-color="#12101c"/></radialGradient>
+<linearGradient id="edge" x2=".35" y2="1"><stop stop-color="#ebdfff"/><stop offset="1" stop-color="#835cff"/></linearGradient>
+<linearGradient id="card" x2=".6" y2="1"><stop stop-color="#49356b"/><stop offset="1" stop-color="#201831"/></linearGradient>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#29175e"/><stop offset=".46" stop-color="#9256ef"/><stop offset=".72" stop-color="#ffb5dc"/><stop offset="1" stop-color="#5736ae"/></linearGradient>
+<pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.25" fill="#d2c2ff" opacity=".27"/></pattern>
+<path id="star" d="M0-15Q1-1 12 0Q1 1 0 15Q-1 1-12 0Q-1-1 0-15" fill="#f3dfff"/>
+<clipPath id="frame"><rect width="400" height="224" rx="14"/></clipPath>
+<path id="moon" d="M0-42A42 42 0 1 0 42 0A36 36 0 0 1 0-42" fill="#fff5ea"/>
+</defs>
+<rect width="1280" height="640" fill="url(#glow)"/>
+<rect width="1280" height="640" fill="url(#grid)" opacity=".42"/>
+<g font-family="Segoe UI, sans-serif">
+<text x="88" y="302" font-size="118" font-weight="900" letter-spacing="-2" fill="#fcf9ff"><tspan fill="#be9bff">Fx</tspan>Embed</text>
+<text x="96" y="366" font-size="30" fill="#e1d9f4">Rich link previews for Discord and Fluxer</text>
+<g transform="translate(111 439)" fill="none" stroke="#b48bff" stroke-width="3" stroke-linecap="round">
+<path d="M-2-6l4-4a8 8 0 0 1 11 11l-5 5M2 6l-4 4A8 8 0 0 1-13-1l5-5M-5 5L5-5"/>
+</g>
+<text x="142" y="447" font-size="24" font-weight="600" letter-spacing=".6" fill="#caa9ff">gothgirl.pics</text>
+</g>
+<g transform="translate(714 127) rotate(-7 224 193)">
+<rect x="3" y="17" width="448" height="386" rx="30" fill="#0d071c" opacity=".46"/>
+<rect width="448" height="386" rx="30" fill="url(#card)" stroke="url(#edge)" stroke-width="2.5"/>
+<rect x="0" y="36" width="6" height="314" rx="3" fill="#b38aff"/>
+<circle cx="49" cy="46" r="24" fill="url(#edge)"/>
+<use href="#moon" transform="translate(49 46) scale(.34)"/>
+<rect x="88" y="31" width="120" height="12" rx="6" fill="#f5edff"/>
+<rect x="88" y="53" width="78" height="8" rx="4" fill="#bda5e5"/>
+<g fill="#c6afea"><circle cx="391" cy="46" r="3"/><circle cx="402" cy="46" r="3"/><circle cx="413" cy="46" r="3"/></g>
+<g transform="translate(24 88)" clip-path="url(#frame)">
+<rect width="400" height="224" fill="url(#sky)"/>
+<g fill="white" opacity=".8"><circle cx="8" cy="15" r="0.6"/><circle cx="61" cy="52" r="1"/><circle cx="114" cy="47" r="1.5"/><circle cx="167" cy="116" r="0.6"/><circle cx="220" cy="27" r="1"/><circle cx="273" cy="12" r="1.5"/><circle cx="326" cy="71" r="0.6"/><circle cx="379" cy="88" r="1"/><circle cx="48" cy="63" r="1.5"/><circle cx="101" cy="112" r="0.6"/><circle cx="154" cy="119" r="1"/><circle cx="207" cy="84" r="1.5"/><circle cx="260" cy="7" r="0.6"/><circle cx="313" cy="120" r="1"/><circle cx="366" cy="75" r="1.5"/><circle cx="35" cy="104" r="0.6"/><circle cx="88" cy="91" r="1"/><circle cx="141" cy="36" r="1.5"/><circle cx="194" cy="55" r="0.6"/><circle cx="247" cy="32" r="1"/><circle cx="300" cy="83" r="1.5"/><circle cx="353" cy="92" r="0.6"/><circle cx="22" cy="59" r="1"/><circle cx="75" cy="100" r="1.5"/><circle cx="128" cy="99" r="0.6"/><circle cx="181" cy="56" r="1"/><circle cx="234" cy="87" r="1.5"/><circle cx="287" cy="76" r="0.6"/><circle cx="340" cy="23" r="1"/><circle cx="9" cy="44" r="1.5"/><circle cx="62" cy="23" r="0.6"/><circle cx="115" cy="76" r="1"/><circle cx="168" cy="87" r="1.5"/><circle cx="221" cy="56" r="0.6"/><circle cx="274" cy="99" r="1"/><circle cx="327" cy="100" r="1.5"/><circle cx="380" cy="59" r="0.6"/><circle cx="49" cy="92" r="1"/><circle cx="102" cy="83" r="1.5"/><circle cx="155" cy="32" r="0.6"/><circle cx="208" cy="55" r="1"/><circle cx="261" cy="36" r="1.5"/><circle cx="314" cy="91" r="0.6"/><circle cx="367" cy="104" r="1"/></g>
+<circle cx="254" cy="77" r="68" fill="#fff" opacity=".06"/>
+<circle cx="254" cy="77" r="54" fill="#fff" opacity=".09"/>
+<use href="#moon" x="254" y="77"/>
+<use href="#star" transform="translate(276 51) scale(.62)"/>
+<use href="#star" transform="translate(145 46) scale(.65)"/>
+<use href="#star" transform="translate(60 87) scale(.36)"/>
+<path d="M40 62l69-36-66 39z" fill="#fff" opacity=".8"/>
+<path d="M0 148L95 99 129 116 162 95 221 135 263 121 350 153 400 124V224H0Z" fill="#9854c3"/>
+<path d="M0 126L54 105 85 115 131 75 153 102 172 110 226 153 263 149 339 94 400 140V224H0Z" fill="#6136ae"/>
+<path d="M131 75L153 102 172 110 226 153 158 123 161 119 141 109Z M339 94L400 140 350 125Z" fill="#cc8fed"/>
+<path d="M0 115L68 147 106 133 200 179 289 147 309 151 400 102V224H0Z" fill="#392574"/>
+<path d="M0 144L113 178 165 186 205 201 254 192 329 162 400 145V224H0Z" fill="#211840"/>
+<path d="M0 178L99 194 176 224H0ZM400 166L274 211 205 224H400Z" fill="#120e26"/>
+</g>
+<g transform="translate(38 347)" fill="none" stroke="#d7baff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+<path d="M0 11L-11 0C-18-9-5-16 0-8C5-16 18-9 11 0Z" fill="#be8bff" stroke="none"/>
+<path d="M97 8A12 11 0 1 1 103 11L94 13Z"/>
+<path d="M200 4V-7H219L214-12M223-3V8H204L209 13"/>
+<path d="M358 10V0M367 10V-11M376 10V-5"/>
+</g>
+</g>
+<use href="#star" transform="translate(670 124) scale(1.7)"/>
+<use href="#star" transform="translate(635 152) scale(.69)"/>
+<use href="#star" transform="translate(1203 491) scale(1.4)"/>
+<use href="#star" transform="translate(1179 531) scale(.6)"/>
+</svg>

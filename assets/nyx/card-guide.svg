@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="620" viewBox="0 0 1280 620" role="img" aria-labelledby="name description">
+<title id="name">Illustrated link preview</title>
+<desc id="description">A fictional Nyx post with a linked handle, a gallery of two mountain illustrations, engagement counts and a timestamp.</desc>
+<defs>
+<radialGradient id="glow" cx=".76" cy=".49" r=".6"><stop stop-color="#643bad"/><stop offset=".48" stop-color="#30204e"/><stop offset="1" stop-color="#12101c"/></radialGradient>
+<linearGradient id="edge" x2=".35" y2="1"><stop stop-color="#ebdfff"/><stop offset="1" stop-color="#835cff"/></linearGradient>
+<linearGradient id="card" x2=".6" y2="1"><stop stop-color="#49356b"/><stop offset="1" stop-color="#201831"/></linearGradient>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#29175e"/><stop offset=".46" stop-color="#9256ef"/><stop offset=".72" stop-color="#ffb5dc"/><stop offset="1" stop-color="#5736ae"/></linearGradient>
+<pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.25" fill="#d2c2ff" opacity=".27"/></pattern>
+<path id="star" d="M0-15Q1-1 12 0Q1 1 0 15Q-1 1-12 0Q-1-1 0-15" fill="#f3dfff"/>
+<clipPath id="frame"><rect width="400" height="224" rx="14"/></clipPath>
+<path id="moon" d="M0-42A42 42 0 1 0 42 0A36 36 0 0 1 0-42" fill="#fff5ea"/>
+</defs>
+<defs>
+<g id="scene"><g transform="translate(0 0)" clip-path="url(#frame)">
+<rect width="400" height="224" fill="url(#sky)"/>
+<g fill="white" opacity=".8"><circle cx="8" cy="15" r="0.6"/><circle cx="61" cy="52" r="1"/><circle cx="114" cy="47" r="1.5"/><circle cx="167" cy="116" r="0.6"/><circle cx="220" cy="27" r="1"/><circle cx="273" cy="12" r="1.5"/><circle cx="326" cy="71" r="0.6"/><circle cx="379" cy="88" r="1"/><circle cx="48" cy="63" r="1.5"/><circle cx="101" cy="112" r="0.6"/><circle cx="154" cy="119" r="1"/><circle cx="207" cy="84" r="1.5"/><circle cx="260" cy="7" r="0.6"/><circle cx="313" cy="120" r="1"/><circle cx="366" cy="75" r="1.5"/><circle cx="35" cy="104" r="0.6"/><circle cx="88" cy="91" r="1"/><circle cx="141" cy="36" r="1.5"/><circle cx="194" cy="55" r="0.6"/><circle cx="247" cy="32" r="1"/><circle cx="300" cy="83" r="1.5"/><circle cx="353" cy="92" r="0.6"/><circle cx="22" cy="59" r="1"/><circle cx="75" cy="100" r="1.5"/><circle cx="128" cy="99" r="0.6"/><circle cx="181" cy="56" r="1"/><circle cx="234" cy="87" r="1.5"/><circle cx="287" cy="76" r="0.6"/><circle cx="340" cy="23" r="1"/><circle cx="9" cy="44" r="1.5"/><circle cx="62" cy="23" r="0.6"/><circle cx="115" cy="76" r="1"/><circle cx="168" cy="87" r="1.5"/><circle cx="221" cy="56" r="0.6"/><circle cx="274" cy="99" r="1"/><circle cx="327" cy="100" r="1.5"/><circle cx="380" cy="59" r="0.6"/><circle cx="49" cy="92" r="1"/><circle cx="102" cy="83" r="1.5"/><circle cx="155" cy="32" r="0.6"/><circle cx="208" cy="55" r="1"/><circle cx="261" cy="36" r="1.5"/><circle cx="314" cy="91" r="0.6"/><circle cx="367" cy="104" r="1"/></g>
+<circle cx="254" cy="77" r="68" fill="#fff" opacity=".06"/>
+<circle cx="254" cy="77" r="54" fill="#fff" opacity=".09"/>
+<use href="#moon" x="254" y="77"/>
+<use href="#star" transform="translate(276 51) scale(.62)"/>
+<use href="#star" transform="translate(145 46) scale(.65)"/>
+<use href="#star" transform="translate(60 87) scale(.36)"/>
+<path d="M40 62l69-36-66 39z" fill="#fff" opacity=".8"/>
+<path d="M0 148L95 99 129 116 162 95 221 135 263 121 350 153 400 124V224H0Z" fill="#9854c3"/>
+<path d="M0 126L54 105 85 115 131 75 153 102 172 110 226 153 263 149 339 94 400 140V224H0Z" fill="#6136ae"/>
+<path d="M131 75L153 102 172 110 226 153 158 123 161 119 141 109Z M339 94L400 140 350 125Z" fill="#cc8fed"/>
+<path d="M0 115L68 147 106 133 200 179 289 147 309 151 400 102V224H0Z" fill="#392574"/>
+<path d="M0 144L113 178 165 186 205 201 254 192 329 162 400 145V224H0Z" fill="#211840"/>
+<path d="M0 178L99 194 176 224H0ZM400 166L274 211 205 224H400Z" fill="#120e26"/>
+</g></g>
+<clipPath id="gallery"><rect width="666" height="278" rx="14"/></clipPath>
+</defs>
+<rect width="1280" height="620" fill="url(#glow)" rx="24"/>
+<rect width="1280" height="620" fill="url(#grid)" opacity=".38" rx="24"/>
+<rect x="64" y="46" width="740" height="528" rx="22" fill="#241e34" stroke="#584775" stroke-width="2"/>
+<rect x="64" y="64" width="8" height="492" rx="4" fill="#b08bff"/>
+<g font-family="Segoe UI, sans-serif">
+<circle cx="128" cy="106" r="28" fill="url(#edge)"/>
+<use href="#moon" transform="translate(128 106) scale(.38)"/>
+<text x="177" y="116" font-size="32" fill="#fff" font-weight="700">Nyx <tspan fill="#c6a9ff" font-weight="600">(@nyx)</tspan></text>
+<text x="102" y="175" font-size="32" fill="#f3eefc">Two views from the ridge at dusk.</text>
+<g transform="translate(102 206)" clip-path="url(#gallery)">
+<use href="#scene" transform="translate(-132 0) scale(1.25)"/>
+<use href="#scene" transform="translate(977 -35) scale(-1.6 1.6)"/>
+<rect x="329" width="8" height="278" fill="#241e34"/>
+</g>
+<g transform="translate(119 530)" fill="none" stroke="#d7baff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<path d="M-8 9A14 13 0 1 1-3 13L-14 16Z"/>
+<path d="M92 5V-8H115L110-14M119-4V9H96L102 15"/>
+<path d="M215 14L202 1C192-10 207-20 215-9C223-20 238-10 228 1Z" fill="#ce9dff" stroke="none"/>
+</g>
+<g font-size="27" fill="#e0d6ed">
+<text x="146" y="540">8</text><text x="252" y="540">14</text><text x="361" y="540">93</text>
+<text x="768" y="540" text-anchor="end">Jun 12, 2026 · 21:14</text>
+</g>
+<g fill="none" stroke="#c7adff" stroke-width="2.5">
+<path d="M376 106H886M745 344H886M780 530H886"/>
+</g>
+<g fill="#e8ddff"><circle cx="376" cy="106" r="6"/><circle cx="745" cy="344" r="6"/><circle cx="780" cy="530" r="6"/></g>
+<g font-size="34" fill="#faf7ff" font-weight="600">
+<text x="913" y="117">Linked handle</text>
+<text x="913" y="355">Media gallery</text>
+<text x="913" y="541">Post time</text>
+</g>
+<text x="1212" y="50" text-anchor="end" fill="#d0bcee" font-size="21" letter-spacing="2">ILLUSTRATION</text>
+</g>
+</svg>
