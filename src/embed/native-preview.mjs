@@ -1,4 +1,5 @@
 import { fetchNative, nativeTarget, validatedNativeImage } from './native-meta.mjs';
+import { fetchNgIwara, ngIwaraTarget, validatedNgIwaraImage } from './ng-iwara.mjs';
 
 const escape = text => String(text).replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -9,7 +10,7 @@ const clean = value => typeof value === 'string'
 const markdown = value => clean(value).replace(/[\\*_\x60~|[\]>]/g, '\\$&')
   .replace(/@(?=everyone\b|here\b)/gi, '@\u200b').replace(/<(?=[@#])/g, '<\u200b');
 
-function preview(target, post, fluxer) {
+function preview(target, post, fluxer, validatedImage) {
   const title = clean(post.author?.name).replace(/\n/g, ' ').slice(0, 140) || target.label;
   const text = clean(post.text).slice(0, 6000);
   const number = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
@@ -20,7 +21,7 @@ function preview(target, post, fluxer) {
     post.created_timestamp > 0 && post.created_timestamp <= 253402300799 ? post.created_timestamp : null;
   const time = seconds ? new Date(seconds * 1000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : '';
   const images = [...new Set((Array.isArray(post.media?.all) ? post.media.all : []).slice(0, 10)
-    .map(item => validatedNativeImage(target.provider, item?.url)).filter(Boolean))];
+    .map(item => validatedImage(target.provider, item?.url)).filter(Boolean))];
   const fields = [
     ['og:title', title], ['og:description', [text, stats, time].filter(Boolean).join('\n\n')],
     ['og:url', target.post], ['og:type', 'website'], ['theme-color', '#a855f7'],
@@ -30,7 +31,7 @@ function preview(target, post, fluxer) {
   let component = '';
   if (!fluxer) {
     const author = { type: 10, content: markdown(title) };
-    const avatar = validatedNativeImage(target.provider, post.author?.avatar_url);
+    const avatar = validatedImage(target.provider, post.author?.avatar_url);
     const rows = [avatar ? {
       type: 9, components: [author], accessory: { type: 11, size: 4, media: { url: avatar } }
     } : author];
@@ -64,8 +65,11 @@ export function withNativeRoutes(previous, hostname) {
     ...previous,
     async fetch(request, env, context) {
       const url = new URL(request.url);
-      const target = url.hostname === hostname && ['GET', 'HEAD'].includes(request.method) &&
-        nativeTarget(url.pathname, url.search);
+      if (url.hostname !== hostname || !['GET', 'HEAD'].includes(request.method)) {
+        return previous.fetch(request, env, context);
+      }
+      const sfwTarget = ngIwaraTarget(url.pathname, url.search);
+      const target = sfwTarget || nativeTarget(url.pathname, url.search);
       if (!target) return previous.fetch(request, env, context);
       const ua = request.headers.get('user-agent') || '';
       const fluxer = /(?:^|[\s;(])Fluxerbot\/\d+(?:\.\d+)*(?=[\s;)]|$)/i.test(ua);
@@ -73,10 +77,12 @@ export function withNativeRoutes(previous, hostname) {
       const existing = await previous.fetch(request, env, context);
       if (![302, 404, 502].includes(existing.status)) return existing;
       await existing.body?.cancel();
-      const post = await fetchNative(target, request.signal);
+      const post = sfwTarget
+        ? await fetchNgIwara(target, request.signal)
+        : await fetchNative(target, request.signal);
       if (post?.provider !== target.provider || (target.id && post.id !== target.id) ||
           (!clean(post.text) && !clean(post.author?.name))) return original(target);
-      return preview(target, post, fluxer);
+      return preview(target, post, fluxer, sfwTarget ? validatedNgIwaraImage : validatedNativeImage);
     }
   };
 }

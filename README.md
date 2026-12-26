@@ -87,13 +87,8 @@ These routes can show a title, author, artwork, or stats. Playback and interacti
 | **DeviantArt** | `/ARTIST/art/TITLE-ID`, `/deviation/ID`, or `/ARTIST/journal/TITLE-ID` |
 | **Spotify** | `/track/ID`, `/album/ID`, `/playlist/ID`, `/embed/track/ID`, or `/spotify/user/NAME` |
 | **Bilibili** | `/video/BV1234567890`, `/bangumi/play/epID`, `/bangumi/play/ssID`, or `/audio/auID` for public metadata. Unavailable series entries and articles open Bilibili. |
-
-### Opens the original site
-
-| Platform | Example path |
-| --- | --- |
-| **Newgrounds** | `/portal/view/ID`, `/art/view/ARTIST/TITLE`, or `/audio/listen/ID` |
-| **Iwara** | `/iwara/video/ID` or `/iwara/image/ID` |
+| **Newgrounds** | `/portal/view/ID`, `/art/view/ARTIST/TITLE`, or `/audio/listen/ID`. Previews require public, Everyone-rated metadata. |
+| **Iwara** | `/iwara/video/ID` or `/iwara/image/ID`. Previews use public metadata from general-rated posts. |
 
 ## Self-host
 
