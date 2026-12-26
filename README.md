@@ -74,6 +74,26 @@ The approved Mastodon instance is `mastodon.social`. Native `/@NAME@mastodon.soc
 
 These custom previews use public metadata. Login-gated posts and rate-limited provider responses may be unavailable. Twitch cards use the public title, artwork, and available channel or clip details. Clips whose public metadata has no playable file get a poster and a Watch button. TikTok media that requires the upstream cookie-bearing video proxy uses the public poster when available. Sites that require arbitrary external instance URLs are outside these custom routes.
 
+### More public links
+
+For these services, use the original path on your embed host. Keep the provider prefix for paths that would otherwise be ambiguous.
+
+| Service | Example path |
+| --- | --- |
+| Facebook | `/PAGE/posts/ID`, `/watch?v=ID`, or `/facebook/reel/ID` |
+| Reddit | `/r/SUBREDDIT/comments/ID/TITLE` |
+| Tumblr | `/BLOG/ID` or `/tumblr/BLOG/post/ID` |
+| Pinterest | `/pin/ID` or `/pinterest/short/CODE` |
+| Pixiv | `/artworks/ID` |
+| Fur Affinity | `/view/ID` |
+| DeviantArt | `/ARTIST/art/TITLE-ID` |
+| Newgrounds | `/portal/view/ID`, `/art/view/ARTIST/TITLE`, or `/audio/listen/ID` |
+| Spotify | `/track/ID`, `/album/ID`, or `/playlist/ID` |
+| Bilibili | `/video/BV…` |
+| Iwara | `/iwara/video/ID` |
+
+These cards may include public titles, author names, stats, and artwork when the provider supplies them. The original provider opens for redirects, login-gated or unavailable metadata, and the Newgrounds and Iwara routes. The extra previews do not stream provider audio or video or embed provider player HTML.
+
 The fork builds on FxEmbed by dangered wolf and the upstream contributors. The [MIT license](LICENSE.md) and upstream credits apply.
 
 ## Docker

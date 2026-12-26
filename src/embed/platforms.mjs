@@ -4,6 +4,7 @@ import {
 import { fetchTwitchPublic, twitchTarget } from './twitchPublic.mjs';
 import { inferPlatformPath, resolveBare } from './infer-platform.mjs';
 import { extraPlatformTarget } from './extra-platform-routes.mjs';
+import { fetchPublicExtra, publicExtraTarget, validatedExtraImage } from './public-extras.mjs';
 
 const HANDLE = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,62}$/;
 
@@ -67,6 +68,10 @@ const mediaDomains = {
 
 function platformMedia(provider, value, role) {
   if (typeof value !== 'string' || value.length > 2000) return;
+  if (role !== 'video') {
+    const extra = validatedExtraImage(provider, value);
+    if (extra) return extra;
+  }
   let url;
   try { url = new URL(value); } catch { return; }
   if (url.protocol !== 'https:' || url.username || url.password || url.port || url.hash) return;
@@ -265,7 +270,8 @@ export function withPlatformRoutes(worker, publicHost) {
         return worker.fetch(request, env, context);
       }
       let path = url.pathname;
-      let target = pathTarget(path);
+      const publicExtra = publicExtraTarget(path, url.search);
+      let target = publicExtra || pathTarget(path);
       let resolved;
       if (!target) {
         const inferred = inferPlatformPath(path);
@@ -292,7 +298,7 @@ export function withPlatformRoutes(worker, publicHost) {
         target = resolvedShare;
       }
       try {
-        const post = target.provider === 'twitch'
+        const post = publicExtra ? await fetchPublicExtra(publicExtra, request.signal) : target.provider === 'twitch'
           ? resolved?.post ?? await fetchTwitchPublic(path)
           : await parseStockResponse(await worker.fetch(new Request('https://localhost' + target.api, {
               headers: { 'user-agent': 'FxEmbed (+https://' + publicHost + ')', accept: 'application/json' },
@@ -302,8 +308,10 @@ export function withPlatformRoutes(worker, publicHost) {
           return preview(target, post);
         }
       } catch {
+        if (publicExtra) return redirectToProvider(target.post);
         return new Response('Preview unavailable', { status: 502, headers: { 'cache-control': 'no-store' } });
       }
+      if (publicExtra) return redirectToProvider(target.post);
       return new Response('Public preview unavailable', { status: 404, headers: { 'cache-control': 'no-store' } });
     }
   };
