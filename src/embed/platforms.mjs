@@ -5,6 +5,8 @@ import { fetchTwitchPublic, twitchTarget } from './twitchPublic.mjs';
 import { inferPlatformPath, resolveBare } from './infer-platform.mjs';
 import { extraPlatformTarget } from './extra-platform-routes.mjs';
 import { fetchPublicExtra, publicExtraTarget, validatedExtraImage } from './public-extras.mjs';
+import { shortLinkTarget, resolveShortLink } from './short-links.mjs';
+import { moreTarget } from './more-paths.mjs';
 
 const HANDLE = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,62}$/;
 
@@ -12,8 +14,122 @@ function handleOf(value) {
   return typeof value === 'string' && HANDLE.test(value) ? value : '';
 }
 
+const accountDomain = /^(?=.{3,253}$)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/;
+
+function validDid(actor) {
+  if (/^did:plc:[a-z2-7]{24}$/.test(actor)) return true;
+  if (!actor.startsWith('did:web:')) return false;
+  const [host, ...path] = actor.slice(8).split(':');
+  return accountDomain.test(host) && path.length <= 6 &&
+    path.every(part => /^[A-Za-z0-9._~-]{1,63}$/.test(part) && part !== '.' && part !== '..');
+}
+
+function blueskyTarget(pathname) {
+  const match = /^\/(?:bluesky\/)?profile\/([^/]{1,512})\/post\/([a-z2-7]{13})\/?$/.exec(pathname);
+  if (!match) return null;
+  let actor;
+  try { actor = decodeURIComponent(match[1]); } catch { return null; }
+  const did = validDid(actor);
+  if (!did && (!accountDomain.test(actor) || /\.bsky\.social$/i.test(actor))) return null;
+  actor = did ? actor : actor.toLowerCase();
+  const id = match[2];
+  return { provider: 'bluesky', label: 'Bluesky', id, actor, appView: true,
+    post: 'https://bsky.app/profile/' + actor + '/post/' + id };
+}
+
+function simpleAlias(pathname) {
+  pathname = pathname.replace(/^\/instagram\/reels\//, '/instagram/reel/');
+  const pixiv = /^\/(?:pixiv\/)?i\/([1-9][0-9]{0,14})\/?$/.exec(pathname);
+  if (pixiv) return '/pixiv/artworks/' + pixiv[1];
+  const spotify = /^\/(?:spotify\/)?(?:intl-[A-Za-z]{2}\/)?embed\/(track|album|playlist|artist|show|episode|audiobook)\/([A-Za-z0-9]{22})\/?$/.exec(pathname);
+  return spotify ? '/spotify/' + spotify[1] + '/' + spotify[2] : pathname;
+}
+
+function extraStatusTarget(pathname) {
+  const mastodon = /^\/(?:(?:mastodon(?:\/mastodon\.social)?|mastodon\.social)\/(?:web\/)?|web\/)statuses\/([0-9]{1,22})\/?$/.exec(pathname);
+  if (mastodon) {
+    const id = mastodon[1];
+    return { provider: 'mastodon', label: 'Mastodon', id, webStatus: true,
+      post: 'https://mastodon.social/statuses/' + id,
+      api: '/atmosphere/2/mastodon/mastodon.social/status/' + id };
+  }
+  const instagram = /^\/instagram\/([A-Za-z0-9_][A-Za-z0-9_.]{0,29})\/?$/.exec(pathname);
+  if (instagram && !/^(?:accounts|direct|explore|p|reel|reels|share|stories|tv)$/i.test(instagram[1])) {
+    return { provider: 'instagram', label: 'Instagram', redirectOnly: true,
+      post: 'https://www.instagram.com/' + instagram[1] + '/' };
+  }
+  return null;
+}
+
+async function shortAlias(path, search, signal, crawler) {
+  // Keep the existing Instagram share handler and use explicit prefixes for other shares.
+  if (/^\/(?:instagram\/)?share(?:\/|$)/.test(path) && !/^\/share\/[rv]\//.test(path)) return null;
+  let scoped = path;
+  const token = /^\/t\/([A-Za-z0-9_-]+)\/?$/.exec(path)?.[1];
+  if (token) scoped = (/^Z[A-Za-z0-9]{6,12}$/.test(token) ? '/tiktok' : '/threads') + path;
+  const target = shortLinkTarget(scoped, search);
+  if (!target) return null;
+  const canonical = target.direct || (crawler ? await resolveShortLink(target, signal) : null);
+  return canonical ? { path: canonical } :
+    { provider: target.provider, label: target.label, post: target.post, redirectOnly: true };
+}
+
+function previewHandle(provider, author) {
+  if (provider === 'mastodon') return mastodonHandle(author);
+  if (provider === 'bluesky' && typeof author?.screen_name === 'string' && accountDomain.test(author.screen_name)) {
+    return author.screen_name;
+  }
+  return handleOf(author?.screen_name);
+}
+
+async function fetchAppView(target, callerSignal) {
+  const uri = 'at://' + target.actor + '/app.bsky.feed.post/' + target.id;
+  const query = new URLSearchParams({ uri, depth: '0', parentHeight: '0' });
+  const response = await fetch('https://public.api.bsky.app/xrpc/app.bsky.feed.getPostThread?' + query, {
+    credentials: 'omit', redirect: 'error',
+    headers: { accept: 'application/json' },
+    signal: AbortSignal.any([callerSignal, AbortSignal.timeout(4500)])
+  });
+  if (!response.ok || !/^application\/json(?:;|$)/i.test(response.headers.get('content-type') || '')) {
+    await response.body?.cancel();
+    return null;
+  }
+  const raw = (await stockJSON(response))?.thread?.post;
+  const author = raw?.author;
+  const did = author?.did;
+  if (typeof did !== 'string' || !validDid(did) ||
+      raw.uri !== 'at://' + did + '/app.bsky.feed.post/' + target.id ||
+      (validDid(target.actor) ? target.actor !== did : target.actor !== author.handle?.toLowerCase()) ||
+      typeof raw.record?.text !== 'string' ||
+      [raw.labels, author.labels].some(labels => labels?.some?.(item => item?.val === '!no-unauthenticated' && !item.neg))) return null;
+  const embed = raw.embed?.media || raw.embed;
+  const entries = Array.isArray(embed?.images) ? embed.images.slice(0, 4)
+    .map(item => ({ type: 'photo', url: item?.fullsize || item?.thumb })) :
+    embed?.thumbnail ? [{ type: 'photo', url: embed.thumbnail }] : [];
+  return {
+    provider: 'bluesky', id: target.id, text: raw.record.text,
+    author: { name: author.displayName || author.handle, screen_name: author.handle, avatar_url: author.avatar },
+    media: { all: entries }, created_timestamp: Math.floor(Date.parse(raw.record.createdAt) / 1000),
+    likes: raw.likeCount, replies: raw.replyCount, reposts: raw.repostCount
+  };
+}
+
+function mastodonPost(target, post) {
+  if (!target.webStatus || typeof post.url !== 'string') return target;
+  try {
+    const url = new URL(post.url);
+    const match = /^\/@[A-Za-z0-9_]{1,32}\/([0-9]{1,22})\/?$/.exec(url.pathname);
+    if (url.origin === 'https://mastodon.social' && !url.username && !url.password && match?.[1] === target.id) {
+      return { ...target, post: url.origin + url.pathname };
+    }
+  } catch { /* Retain the fixed-origin status URL. */ }
+  return target;
+}
+
 function pathTarget(pathname) {
-  const extra = extraPlatformTarget(pathname);
+  const canonical = pathname.replace(/^\/((?:mastodon\/)?mastodon\.social\/|mastodon\/)?web\/(?=@|%40)/,
+    (_, prefix = '') => '/' + prefix);
+  const extra = blueskyTarget(canonical) || extraPlatformTarget(canonical) || extraStatusTarget(canonical);
   if (extra) return extra;
   let match = /^\/bluesky\/profile\/([A-Za-z0-9-]{1,63}\.bsky\.social)\/post\/([a-z2-7]{13})\/?$/.exec(pathname);
   if (match) {
@@ -48,7 +164,7 @@ function pathTarget(pathname) {
 function profileLink(provider, handle) {
   if (!handle) return '';
   switch (provider) {
-    case 'bluesky': return /^[A-Za-z0-9-]+\.bsky\.social$/.test(handle) ? 'https://bsky.app/profile/' + handle : '';
+    case 'bluesky': return accountDomain.test(handle) ? 'https://bsky.app/profile/' + handle : '';
     case 'instagram': return 'https://www.instagram.com/' + handle + '/';
     case 'tiktok': return 'https://www.tiktok.com/@' + handle;
     case 'threads': return 'https://www.threads.com/@' + handle;
@@ -256,7 +372,7 @@ function preview(target, post, fluxer) {
   const images = fluxer ? fluxerMedia(fields, entries) : [];
   const metadata = [...Object.entries(fields), ...images]
     .map(([key, value]) => '<meta property="' + key + '" content="' + escapedHtml(value) + '">').join('');
-  const handle = target.provider === 'mastodon' ? mastodonHandle(post.author) : handleOf(post.author?.screen_name);
+  const handle = previewHandle(target.provider, post.author);
   const card = fluxer ? '' : renderDiscordCard({
     name: title.replace(/\n/g, ' '),
     handle,
@@ -338,9 +454,20 @@ export function withPlatformRoutes(worker, publicHost) {
       }
       const userAgent = request.headers.get('user-agent') || '';
       const fluxer = /(?:^|[\s;(])Fluxerbot\/\d+(?:\.\d+)*(?=[\s;)]|$)/i.test(userAgent);
-      let path = url.pathname;
-      const publicExtra = publicExtraTarget(path, url.search);
-      let target = publicExtra || pathTarget(path);
+      let path = simpleAlias(url.pathname);
+      let search = url.search;
+      const discord = /Discordbot\b/i.test(userAgent);
+      const alias = moreTarget(path, search) || await shortAlias(path, search, request.signal, fluxer || discord);
+      if (alias?.path) {
+        path = alias.path;
+        search = alias.search || '';
+      }
+      const publicExtra = publicExtraTarget(path, search);
+      const legacyTikTok = alias?.provider === 'tiktok' && alias.redirectOnly &&
+        /^https:\/\/m\.tiktok\.com\/v\/([0-9]{1,22})\.html$/.exec(alias.post)?.[1];
+      let target = legacyTikTok ? {
+        ...alias, id: legacyTikTok, api: '/atmosphere/2/tiktok/status/' + legacyTikTok, redirectOnly: false
+      } : alias?.redirectOnly ? alias : publicExtra || pathTarget(path);
       let resolved;
       if (!target) {
         const inferred = inferPlatformPath(path);
@@ -359,27 +486,27 @@ export function withPlatformRoutes(worker, publicHost) {
         target = pathTarget(path);
         if (!target) return stockFallback(worker, request, env, context, fluxer);
       }
-      if ((!fluxer && !/Discordbot\b/i.test(userAgent)) || target.redirectOnly) return redirectToProvider(target.post);
+      if ((!fluxer && !discord) || target.redirectOnly) return redirectToProvider(target.post);
       if (target.share) {
         const resolvedShare = await resolveInstagramShare(target, request.signal);
         if (!resolvedShare) return redirectToProvider(target.post);
         target = resolvedShare;
       }
       try {
-        const post = publicExtra ? await fetchPublicExtra(publicExtra, request.signal) : target.provider === 'twitch'
+        const post = target.appView ? await fetchAppView(target, request.signal) : publicExtra ? await fetchPublicExtra(publicExtra, request.signal) : target.provider === 'twitch'
           ? resolved?.post ?? await fetchTwitchPublic(path)
           : await parseStockResponse(await worker.fetch(new Request('https://localhost' + target.api, {
               headers: { 'user-agent': 'FxEmbed (+https://' + publicHost + ')', accept: 'application/json' },
               signal: request.signal
             }), Object.freeze({}), context));
         if (post?.provider === target.provider && post.author && (!target.id || post.id === target.id)) {
-          return preview(target, post, fluxer);
+          return preview(mastodonPost(target, post), post, fluxer);
         }
       } catch {
-        if (publicExtra) return redirectToProvider(target.post);
+        if (publicExtra || target.appView || legacyTikTok) return redirectToProvider(target.post);
         return new Response('Preview unavailable', { status: 502, headers: { 'cache-control': 'no-store' } });
       }
-      if (publicExtra) return redirectToProvider(target.post);
+      if (publicExtra || target.appView || legacyTikTok) return redirectToProvider(target.post);
       return new Response('Public preview unavailable', { status: 404, headers: { 'cache-control': 'no-store' } });
     }
   };

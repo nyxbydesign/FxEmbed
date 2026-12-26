@@ -57,13 +57,15 @@ These examples show paths on the embed host. A preview depends on what the provi
 | Platform | Automatic path or alias | Explicit path |
 | --- | --- | --- |
 | **X / Twitter** | `/NAME/status/ID` | `/NAME/status/ID` |
-| **Bluesky** | `/profile/NAME.bsky.social/post/KEY` | `/bluesky/profile/NAME.bsky.social/post/KEY` |
-| **Instagram** | `/p/CODE` or `/reel/CODE` | `/instagram/p/CODE` or `/instagram/reel/CODE` |
-| **TikTok** | `/@NAME/video/ID` or `/@NAME/photo/ID` | `/tiktok/@NAME/video/ID` or `/tiktok/@NAME/photo/ID` |
-| **Threads** | `/@NAME/post/CODE` | `/threads/@NAME/post/CODE` |
-| **Mastodon** | `/@NAME/ID` or `/users/NAME/statuses/ID` | `/mastodon/mastodon.social/@NAME/ID` |
+| **Bluesky** | `/profile/NAME.bsky.social/post/KEY`, a custom-domain handle, or a DID | `/bluesky/profile/ACTOR/post/KEY` |
+| **Instagram** | `/p/CODE`, `/reel/CODE`, or `/NAME/reel/CODE` | `/instagram/p/CODE`, `/instagram/reel/CODE`, or profile `/instagram/NAME` |
+| **TikTok** | `/@NAME/video/ID`, `/@NAME/photo/ID`, or `/v/ID.html` | `/tiktok/@NAME/video/ID` or `/tiktok/vm/CODE` or `/tiktok/vt/CODE` |
+| **Threads** | `/@NAME/post/CODE` | `/threads/@NAME/post/CODE` or `/threads/t/CODE` |
+| **Mastodon** | `/@NAME/ID`, `/web/@NAME/ID`, or `/web/statuses/ID` | `/mastodon/mastodon.social/@NAME/ID` |
 | **Twitch** | `/videos/ID`, `/clip/SLUG`, or `/NAME/clip/SLUG` | `/twitch/NAME`, `/twitch/videos/ID`, or `/twitch/clip/SLUG` |
 
+- **Short links.** Unprefixed `/share/CODE` keeps Instagram routing. Use `/facebook/share/CODE` or `/threads/share/CODE` for the other providers. A numeric `/reel/ID` selects Facebook. Use `/instagram/reel/CODE` to select Instagram explicitly. Unprefixed `/t/CODE` selects TikTok for recognizable TikTok codes and Threads otherwise. Use `/tiktok/t/CODE` or `/threads/t/CODE` to choose directly.
+- **Bluesky.** Custom-domain handles and supported DIDs are looked up only on Bluesky's public AppView.
 - **YouTube in X posts.** Native X video can play inline when the client supports it. A YouTube player inside an X post is represented in the shared Discord card by a thumbnail and original YouTube link. Open that link for YouTube playback.
 - **Instagram.** `/stories/NAME/ID` and `/instagram/stories/NAME/ID` open on Instagram, where sign-in may be required. `/share/reel/CODE` and `/instagram/share/reel/CODE` can preview when Instagram redirects to a public post.
 - **TikTok.** A video that needs the upstream cookie-bearing proxy uses its public poster when available.
@@ -77,13 +79,13 @@ These routes can show a title, author, artwork, or stats. Playback and interacti
 | Platform | Example path |
 | --- | --- |
 | **Facebook** | `/PAGE/posts/ID`, `/watch?v=ID`, or `/facebook/reel/ID` |
-| **Reddit** | `/r/SUBREDDIT/comments/ID/TITLE` |
+| **Reddit** | `/r/SUBREDDIT/comments/ID/TITLE`. Profile and individual comment links open Reddit. |
 | **Tumblr** | `/BLOG/ID` or `/tumblr/BLOG/post/ID` |
 | **Pinterest** | `/pin/ID` or `/pinterest/short/CODE` |
-| **Pixiv** | `/artworks/ID` |
+| **Pixiv** | `/artworks/ID` or `/i/ID` |
 | **Fur Affinity** | `/view/ID` or `/furaffinity/view/ID` for general-rated submissions |
 | **DeviantArt** | `/ARTIST/art/TITLE-ID` |
-| **Spotify** | `/track/ID`, `/album/ID`, or `/playlist/ID` |
+| **Spotify** | `/track/ID`, `/album/ID`, `/playlist/ID`, or `/embed/track/ID` |
 | **Bilibili** | `/video/BV1234567890` for public video metadata. Series and articles open Bilibili. |
 
 ### Opens the original site
