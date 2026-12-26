@@ -70,6 +70,8 @@ You can usually replace the original hostname and keep the path. Explicit provid
 
 For a bare username or slug, the resolver keeps an X profile whenever X confirms it or the lookup is inconclusive. A unique Twitch match can win when the stock X profile endpoint reports that the user was not found. Use `/twitch/NAME` or `/twitch/clip/SLUG` when you need an explicit destination.
 
+The approved Mastodon instance is `mastodon.social`. Native `/@NAME@mastodon.social/ID`, `/users/NAME/statuses/ID`, and `/mastodon.social/@NAME/ID` paths also work. Instagram `/stories` and `/share` links point to Instagram, including their explicit `/instagram` forms. A share may get a preview when Instagram redirects it to a public post or Reel on the same service. Stories and sign-in-gated shares open on Instagram.
+
 These custom previews use public metadata. Login-gated posts and rate-limited provider responses may be unavailable. Twitch cards use the public title, artwork, and available channel or clip details. Clips whose public metadata has no playable file get a poster and a Watch button. TikTok media that requires the upstream cookie-bearing video proxy uses the public poster when available. Sites that require arbitrary external instance URLs are outside these custom routes.
 
 The fork builds on FxEmbed by dangered wolf and the upstream contributors. The [MIT license](LICENSE.md) and upstream credits apply.

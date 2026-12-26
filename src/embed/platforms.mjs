@@ -3,6 +3,7 @@ import {
 } from './customDiscordCard.mjs';
 import { fetchTwitchPublic, twitchTarget } from './twitchPublic.mjs';
 import { inferPlatformPath, resolveBare } from './infer-platform.mjs';
+import { extraPlatformTarget } from './extra-platform-routes.mjs';
 
 const HANDLE = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,62}$/;
 
@@ -11,6 +12,8 @@ function handleOf(value) {
 }
 
 function pathTarget(pathname) {
+  const extra = extraPlatformTarget(pathname);
+  if (extra) return extra;
   let match = /^\/bluesky\/profile\/([A-Za-z0-9-]{1,63}\.bsky\.social)\/post\/([a-z2-7]{13})\/?$/.exec(pathname);
   if (match) {
     const [, handle, id] = match;
@@ -34,12 +37,6 @@ function pathTarget(pathname) {
     const [, handle, id] = match;
     return { provider: 'threads', label: 'Threads', id, post: 'https://www.threads.com/@' + handle + '/post/' + id,
       api: '/atmosphere/2/threads/status/' + id };
-  }
-  match = /^\/mastodon(?:\/mastodon\.social)?\/@([A-Za-z0-9_]{1,32})\/([0-9]{1,22})\/?$/.exec(pathname);
-  if (match) {
-    const [, handle, id] = match;
-    return { provider: 'mastodon', label: 'Mastodon', id, post: 'https://mastodon.social/@' + handle + '/' + id,
-      api: '/atmosphere/2/mastodon/mastodon.social/status/' + id };
   }
   const twitch = twitchTarget(pathname);
   if (twitch && /^https:\/\/(?:www|clips)\.twitch\.tv\//.test(twitch.url)) {
@@ -171,10 +168,65 @@ function twitchDetails(post, originalUrl) {
   return { verified: post.author.verified === true, details, duration, links };
 }
 
+function mastodonHandle(author) {
+  const match = /^([A-Za-z0-9_]{1,32})(?:@mastodon\.social)?$/i.exec(author?.screen_name ?? '');
+  if (!match) return '';
+  if (author.url) {
+    let url;
+    try { url = new URL(author.url); } catch { return ''; }
+    const pathname = url.pathname.replace(/%40/g, '@').replace(/\/$/, '').toLowerCase();
+    const handle = match[1].toLowerCase();
+    if (url.origin !== 'https://mastodon.social' || url.username || url.password ||
+        (pathname !== '/@' + handle && pathname !== '/users/' + handle)) return '';
+  }
+  return match[1];
+}
+
+function platformTimestamp(provider, post) {
+  if (provider !== 'mastodon') return creationTime(post);
+  const source = post.created_timestamp;
+  const seconds = Number.isFinite(source) && source > 0 ? Math.floor(source) :
+    (typeof post.created_at === 'string' && /^\d{4}-\d{2}-\d{2}T.+(?:Z|[+-]\d{2}:\d{2})$/i.test(post.created_at)
+      ? Math.floor(Date.parse(post.created_at) / 1000) : 0);
+  return Number.isSafeInteger(seconds) && seconds > 0 && seconds <= 253402300799 ? seconds : null;
+}
+
+function redirectToProvider(url) {
+  return new Response(null, {
+    status: 302, headers: { location: url, 'cache-control': 'no-store', vary: 'User-Agent' }
+  });
+}
+
+async function resolveInstagramShare(target, requestSignal) {
+  let current = target.post;
+  const signal = AbortSignal.any([requestSignal, AbortSignal.timeout(3000)]);
+  try {
+    for (let hop = 0; hop < 3; hop++) {
+      const response = await fetch(current, {
+        credentials: 'omit', redirect: 'manual', signal,
+        headers: { accept: 'text/html', 'user-agent': 'FxEmbed/1.0' }
+      });
+      const location = response.headers.get('location');
+      await response.body?.cancel();
+      if (![301, 302, 303, 307, 308].includes(response.status) || !location || location.length > 2000) return null;
+      const next = new URL(location, current);
+      if (!['https://instagram.com', 'https://www.instagram.com'].includes(next.origin) ||
+          next.username || next.password || next.port) return null;
+      const path = '/instagram' + next.pathname.replace(/^\/reels\//, '/reel/');
+      const candidate = pathTarget(path);
+      if (candidate?.provider !== 'instagram') return null;
+      if (candidate.api) return candidate;
+      if (!candidate.share || candidate.post === current) return null;
+      current = candidate.post;
+    }
+  } catch { /* Leave unavailable shares on Instagram. */ }
+  return null;
+}
+
 function preview(target, post) {
   const title = visibleText(post.author?.name).slice(0, 140) || target.label;
   const text = displayText(post).slice(0, 12000);
-  const timestamp = creationTime(post);
+  const timestamp = platformTimestamp(target.provider, post);
   const quote = quoteParts(post.quote, handleOf);
   const entries = platformEntries(target.provider, post.media);
   const engagement = counts(post);
@@ -184,7 +236,7 @@ function preview(target, post) {
   const poster = entries.find(item => item.poster)?.poster;
   if (poster) fields['og:image'] = poster;
   const metadata = Object.entries(fields).map(([key, value]) => '<meta property="' + key + '" content="' + escapedHtml(value) + '">').join('');
-  const handle = handleOf(post.author?.screen_name);
+  const handle = target.provider === 'mastodon' ? mastodonHandle(post.author) : handleOf(post.author?.screen_name);
   const card = renderDiscordCard({
     name: title.replace(/\n/g, ' '),
     handle,
@@ -233,9 +285,12 @@ export function withPlatformRoutes(worker, publicHost) {
         if (!target) return worker.fetch(request, env, context);
       }
       const userAgent = request.headers.get('user-agent') || '';
-      if (!/Discordbot\b/i.test(userAgent)) return new Response(null, {
-        status: 302, headers: { location: target.post, 'cache-control': 'no-store', vary: 'User-Agent' }
-      });
+      if (!/Discordbot\b/i.test(userAgent) || target.redirectOnly) return redirectToProvider(target.post);
+      if (target.share) {
+        const resolvedShare = await resolveInstagramShare(target, request.signal);
+        if (!resolvedShare) return redirectToProvider(target.post);
+        target = resolvedShare;
+      }
       try {
         const post = target.provider === 'twitch'
           ? resolved?.post ?? await fetchTwitchPublic(path)
