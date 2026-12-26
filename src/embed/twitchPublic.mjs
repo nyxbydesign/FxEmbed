@@ -78,12 +78,12 @@ function publicPost(target, html) {
   return post;
 }
 
-export async function fetchTwitchPublic(pathname) {
+export async function fetchTwitchPublic(pathname, signal) {
   const target = twitchTarget(pathname);
   if (!target) return null;
   try {
     const response = await fetch(target.url, {
-      redirect: 'error', credentials: 'omit', signal: AbortSignal.timeout(5500),
+      redirect: 'error', credentials: 'omit', signal: signal || AbortSignal.timeout(5500),
       headers: { Accept: 'text/html', 'Accept-Language': 'en', 'User-Agent': 'FxEmbed/1.0' }
     });
     if (response.status !== 200 || !/^text\/html(?:;|$)/i.test(response.headers.get('content-type') || '') ||

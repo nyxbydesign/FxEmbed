@@ -2,6 +2,7 @@ import {
   counts, creationTime, displayText, escapedHtml, quoteParts, renderDiscordCard, utcTime, visibleText
 } from './customDiscordCard.mjs';
 import { fetchTwitchPublic, twitchTarget } from './twitchPublic.mjs';
+import { inferPlatformPath, resolveBare } from './infer-platform.mjs';
 
 const HANDLE = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,62}$/;
 
@@ -101,8 +102,8 @@ function decodeChunks(parts) {
   return parts.map(part => decoder.decode(part, { stream: true })).join('') + decoder.decode();
 }
 
-async function parseStockResponse(response) {
-  if (!response.ok || !response.body) { await response.body?.cancel(); return null; }
+async function stockJSON(response) {
+  if (!response.body) return null;
   const reader = response.body.getReader();
   const parts = [];
   let size = 0;
@@ -114,8 +115,31 @@ async function parseStockResponse(response) {
       if (size > 524288) { await reader.cancel(); return null; }
       parts.push(row.value);
     }
-    return JSON.parse(decodeChunks(parts))?.status ?? null;
+    return JSON.parse(decodeChunks(parts));
   } finally { reader.releaseLock(); }
+}
+
+async function parseStockResponse(response) {
+  if (!response.ok) { await response.body?.cancel(); return null; }
+  return (await stockJSON(response))?.status ?? null;
+}
+
+async function probeX(worker, context, handle, signal, publicHost) {
+  if (!/^[a-zA-Z0-9_]{1,15}$/.test(handle) || signal.aborted) return 'unknown';
+  const response = await worker.fetch(new Request('https://localhost/api/2/profile/' + handle, {
+    headers: { 'user-agent': 'FxEmbed (+https://' + publicHost + ')', accept: 'application/json' },
+    signal
+  }), Object.freeze({}), context);
+  if (signal.aborted || ![200, 404].includes(response.status)) {
+    await response.body?.cancel();
+    return 'unknown';
+  }
+  const result = await stockJSON(response);
+  if (response.status === 200 && result?.code === 200 &&
+      result.user?.screen_name?.toLowerCase() === handle.toLowerCase()) return 'present';
+  if (response.status === 404 && result?.code === 404 && result.message === 'User not found' &&
+      !result.reason && !result.user) return 'absent';
+  return 'unknown';
 }
 
 function preview(target, post) {
@@ -154,15 +178,36 @@ export function withPlatformRoutes(worker, publicHost) {
     ...worker,
     async fetch(request, env, context) {
       const url = new URL(request.url);
-      const target = url.hostname === publicHost && pathTarget(url.pathname);
-      if (!target || !['GET', 'HEAD'].includes(request.method)) return worker.fetch(request, env, context);
+      if (url.hostname !== publicHost || !['GET', 'HEAD'].includes(request.method)) {
+        return worker.fetch(request, env, context);
+      }
+      let path = url.pathname;
+      let target = pathTarget(path);
+      let resolved;
+      if (!target) {
+        const inferred = inferPlatformPath(path);
+        if (inferred) {
+          path = inferred;
+        } else {
+          try {
+            resolved = await resolveBare(path, {
+              checkX: (handle, signal) => probeX(worker, context, handle, signal, publicHost),
+              checkTwitch: fetchTwitchPublic
+            });
+          } catch { /* Leave unconfirmed bare links to the original X worker. */ }
+          if (!resolved) return worker.fetch(request, env, context);
+          path = resolved.path;
+        }
+        target = pathTarget(path);
+        if (!target) return worker.fetch(request, env, context);
+      }
       const userAgent = request.headers.get('user-agent') || '';
       if (!/Discordbot\b/i.test(userAgent)) return new Response(null, {
         status: 302, headers: { location: target.post, 'cache-control': 'no-store', vary: 'User-Agent' }
       });
       try {
         const post = target.provider === 'twitch'
-          ? await fetchTwitchPublic(url.pathname)
+          ? resolved?.post ?? await fetchTwitchPublic(path)
           : await parseStockResponse(await worker.fetch(new Request('https://localhost' + target.api, {
               headers: { 'user-agent': 'FxEmbed (+https://' + publicHost + ')', accept: 'application/json' },
               signal: request.signal

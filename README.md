@@ -1,5 +1,7 @@
 # FxEmbed <img src="https://raw.githubusercontent.com/FxEmbed/FxEmbed/main/assets/logos/fxembed.svg" height="24">
 
+The Nyx fork adds [custom Discord cards and automatic provider routing](#custom-discord-cards) for self-hosted instances. The badges and upstream project links below describe FxEmbed.
+
 ## Home of FxTwitter, FixupX, and FxBluesky
 
 ### Embed videos, polls, quotes, translations, & more on Discord, Telegram, and others!
@@ -54,15 +56,19 @@ npm run start:node
 
 Before building, set both `CUSTOM_EMBED_HOST` and `STANDARD_DOMAIN_LIST` in `.env` to your hostname, for example `embeds.example.com`. Rebuild after changing either setting. The Node origin binds to `127.0.0.1:8787` by default (`PORT` overrides the port). A TLS reverse proxy should preserve your configured Host header. The same custom host setting also works with the upstream Worker build.
 
-| Platform | Path on your embed host |
-| --- | --- |
-| X / Twitter | `/NAME/status/ID` |
-| Bluesky | `/bluesky/profile/NAME.bsky.social/post/KEY` |
-| Instagram | `/instagram/p/CODE` or `/instagram/reel/CODE` |
-| TikTok | `/tiktok/@NAME/video/ID` or `/tiktok/@NAME/photo/ID` |
-| Threads | `/threads/@NAME/post/CODE` |
-| Mastodon | `/mastodon/@NAME/ID` for `mastodon.social` |
-| Twitch | `/twitch/NAME`, `/twitch/videos/ID` or `/twitch/clip/SLUG` |
+You can usually replace the original hostname and keep the path. Explicit provider prefixes also work and can disambiguate a link.
+
+| Platform | Inferred path on your embed host | Explicit path |
+| --- | --- | --- |
+| X / Twitter | `/NAME/status/ID` | `/NAME/status/ID` |
+| Bluesky | `/profile/NAME.bsky.social/post/KEY` | `/bluesky/profile/NAME.bsky.social/post/KEY` |
+| Instagram | `/p/CODE` or `/reel/CODE` | `/instagram/p/CODE` or `/instagram/reel/CODE` |
+| TikTok | `/@NAME/video/ID` or `/@NAME/photo/ID` | `/tiktok/@NAME/video/ID` or `/tiktok/@NAME/photo/ID` |
+| Threads | `/@NAME/post/CODE` | `/threads/@NAME/post/CODE` |
+| Mastodon | `/@NAME/ID` | `/mastodon/@NAME/ID` for `mastodon.social` |
+| Twitch | `/NAME`, `/videos/ID` or `/clip/SLUG` | `/twitch/NAME`, `/twitch/videos/ID` or `/twitch/clip/SLUG` |
+
+For a bare username or slug, the resolver keeps an X profile whenever X confirms it or the lookup is inconclusive. A unique Twitch match can win when the stock X profile endpoint reports that the user was not found. Use `/twitch/NAME` or `/twitch/clip/SLUG` when you need an explicit destination.
 
 These custom previews use public metadata. Login-gated posts and rate-limited provider responses may be unavailable. Twitch uses a poster and the original Twitch link without a player iframe. TikTok media that requires the upstream cookie-bearing video proxy uses the public poster when available. Sites that require arbitrary external instance URLs are outside these custom routes.
 
