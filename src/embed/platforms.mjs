@@ -261,6 +261,23 @@ function preview(target, post) {
   });
 }
 
+const UPSTREAM_FALLBACK = 'https://github.com/FxEmbed/FxEmbed';
+const FORK_FALLBACK = 'https://github.com/nyxbydesign/FxEmbed';
+
+async function stockFallback(worker, request, env, context) {
+  const response = await worker.fetch(request, env, context);
+  if (response.status !== 302 || response.headers.get('location') !== UPSTREAM_FALLBACK) return response;
+
+  // A configured base can intentionally lead to the same URL on a real profile route.
+  const base = request.headers.get('cookie')?.match(/(?:^|;\s*)base_redirect=([^;]+)/)?.[1];
+  const pathname = new URL(request.url).pathname.replace(/\/$/, '');
+  if (base && base.replace(/\/$/, '') + pathname === UPSTREAM_FALLBACK) return response;
+
+  const headers = new Headers(response.headers);
+  headers.set('location', FORK_FALLBACK);
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
 export function withPlatformRoutes(worker, publicHost) {
   return {
     ...worker,
@@ -284,11 +301,11 @@ export function withPlatformRoutes(worker, publicHost) {
               checkTwitch: fetchTwitchPublic
             });
           } catch { /* Leave unconfirmed bare links to the original X worker. */ }
-          if (!resolved) return worker.fetch(request, env, context);
+          if (!resolved) return stockFallback(worker, request, env, context);
           path = resolved.path;
         }
         target = pathTarget(path);
-        if (!target) return worker.fetch(request, env, context);
+        if (!target) return stockFallback(worker, request, env, context);
       }
       const userAgent = request.headers.get('user-agent') || '';
       if (!/Discordbot\b/i.test(userAgent) || target.redirectOnly) return redirectToProvider(target.post);
