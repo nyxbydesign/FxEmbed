@@ -78,6 +78,8 @@ function platformMedia(provider, value, role) {
   if (provider === 'twitch' &&
       !/^\/(?:jtv_user_pictures|cf_vods|twitch-video-assets|previews)\//.test(url.pathname) &&
       url.hostname !== 'clips-media-assets2.twitch.tv') return;
+  // Never publish Twitch playback parameters or access tokens from provider metadata.
+  if (provider === 'twitch' && role === 'video' && url.search) return;
   if (role === 'video' && !/\.(?:mp4|webm|mov)$/i.test(url.pathname)) return;
   if (role !== 'video' && /\.(?:mp4|webm|mov|m3u8)$/i.test(url.pathname)) return;
   return url.href;
@@ -142,6 +144,33 @@ async function probeX(worker, context, handle, signal, publicHost) {
   return 'unknown';
 }
 
+function twitchDetails(post, originalUrl) {
+  const clean = value => visibleText(value).replace(/\n/g, ' ').slice(0, 100);
+  const number = new Intl.NumberFormat('en-US');
+  const followers = post.author.followers;
+  const followersText = Number.isSafeInteger(followers) && followers >= 0 ? '👥 ' + number.format(followers) + ' followers' : '';
+  const clipper = clean(post.clipper);
+  const category = clean(post.category);
+  const details = [followersText, category ? '🎮 ' + category : '', clipper ? '✂️ Clipped by ' + clipper : ''].filter(Boolean).join(' · ');
+  const total = post.duration;
+  let duration = '';
+  if (typeof total === 'number' && Number.isFinite(total) && total > 0 && total < 864000) {
+    const seconds = Math.floor(total);
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor(seconds / 60) % 60;
+    const tail = String(seconds % 60).padStart(2, '0');
+    duration = '⏱️ ' + (hours ? hours + ':' + String(minutes).padStart(2, '0') + ':' + tail : minutes + ':' + tail);
+  }
+  const links = [];
+  const channel = profileLink('twitch', handleOf(post.author.screen_name));
+  if (channel && channel !== originalUrl) links.push({ type: 2, style: 5, label: 'Channel', url: channel });
+  if (typeof post.vod_url === 'string' && /^https:\/\/www\.twitch\.tv\/videos\/[1-9][0-9]{0,18}(?:\?t=(?=[0-9])(?:[0-9]{1,3}h)?(?:[0-9]{1,3}m)?(?:[0-9]{1,5}s)?)?$/.test(post.vod_url) &&
+      post.vod_url !== originalUrl) {
+    links.push({ type: 2, style: 5, label: 'Full VOD', url: post.vod_url });
+  }
+  return { verified: post.author.verified === true, details, duration, links };
+}
+
 function preview(target, post) {
   const title = visibleText(post.author?.name).slice(0, 140) || target.label;
   const text = displayText(post).slice(0, 12000);
@@ -149,7 +178,8 @@ function preview(target, post) {
   const quote = quoteParts(post.quote, handleOf);
   const entries = platformEntries(target.provider, post.media);
   const engagement = counts(post);
-  const fields = { 'og:title': title, 'og:description': [text, quote.plain, engagement, timestamp ? utcTime(timestamp) : ''].filter(Boolean).join('\n\n'),
+  const twitch = target.provider === 'twitch' ? twitchDetails(post, target.post) : null;
+  const fields = { 'og:title': title, 'og:description': [twitch?.details, text, quote.plain, engagement, twitch?.duration, timestamp ? utcTime(timestamp) : ''].filter(Boolean).join('\n\n'),
     'og:url': target.post, 'og:type': 'website', 'theme-color': '#a855f7', 'twitter:card': 'summary_large_image' };
   const poster = entries.find(item => item.poster)?.poster;
   if (poster) fields['og:image'] = poster;
@@ -166,7 +196,8 @@ function preview(target, post) {
     engagement,
     timestamp,
     postUrl: target.post,
-    fallbackLabel: 'View on ' + target.label
+    fallbackLabel: 'View on ' + target.label,
+    twitch
   });
   return new Response('<!doctype html><html><head><meta charset="utf-8">' + metadata + card + '</head><body></body></html>', {
     headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=120', vary: 'User-Agent', 'content-security-policy': "default-src 'none'; base-uri 'none'; form-action 'none'" }

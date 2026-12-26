@@ -59,15 +59,17 @@ function utcTime(seconds) {
 }
 
 export function renderDiscordCard({
-  name, handle, profile, avatar, caption, quote, entries, engagement, watch, timestamp, postUrl, fallbackLabel
+  name, handle, profile, avatar, caption, quote, entries, engagement, watch, timestamp, postUrl, fallbackLabel, twitch
 }) {
   const author = {
     type: 10,
-    content: markdown(name) + (handle && profile ? ' · [@' + handle + '](' + profile + ')' : '')
+    content: markdown(name) + (twitch?.verified ? ' ✓' : '') +
+      (handle && profile ? ' · [@' + handle + '](' + profile + ')' : '')
   };
   const children = [avatar ? {
     type: 9, components: [author], accessory: { type: 11, size: 4, media: { url: avatar } }
   } : author];
+  if (twitch?.details) children.push({ type: 10, content: '-# ' + markdown(twitch.details) });
   if (caption) children.push({ type: 10, content: markdown(caption) });
   if (quote) children.push({ type: 10, content: quote });
   if (entries.length) children.push({ type: 12, items: entries.slice(0, 10).map(({ url }) => ({ media: { url } })) });
@@ -75,10 +77,15 @@ export function renderDiscordCard({
     children.push({ type: 14, divider: true });
     const buttons = [];
     if (watch) buttons.push(watch);
-    if (postUrl) buttons.push({ type: 2, style: 5, label: engagement || fallbackLabel, url: postUrl });
-    else if (engagement) children.push({ type: 10, content: '-# ' + engagement });
+    if (postUrl) {
+      const label = twitch ? ['Watch', engagement].filter(Boolean).join(' · ') : engagement || fallbackLabel;
+      buttons.push({ type: 2, style: 5, label, url: postUrl });
+    } else if (engagement) children.push({ type: 10, content: '-# ' + engagement });
+    if (twitch?.links) buttons.push(...twitch.links);
     if (buttons.length) children.push({ type: 1, components: buttons });
-    if (timestamp) children.push({ type: 10, content: '-# <t:' + timestamp + ':f>' });
+    const time = timestamp ? '<t:' + timestamp + ':f>' : '';
+    const footer = [twitch?.duration, time].filter(Boolean).join(' · ');
+    if (footer) children.push({ type: 10, content: '-# ' + footer });
   }
   const payload = JSON.stringify({ component: { type: 17, accent_color: PURPLE, components: children } })
     .replace(/</g, '\\u003c');

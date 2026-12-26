@@ -70,10 +70,32 @@ function publicPost(target, html) {
   if (poster) post.media.all.push({ type: 'photo', url: poster });
   const date = Date.parse(meta.get('og:video:release_date'));
   if (Number.isFinite(date) && date > 0) post.created_timestamp = Math.floor(date / 1000);
-  const stats = graph.find(item => item?.['@type'] === 'VideoObject')?.interactionStatistic;
+  const video = graph.find(item => item?.['@type'] === 'VideoObject');
+  const stats = video?.interactionStatistic;
   if (/^https?:\/\/schema\.org\/WatchAction$/.test(stats?.interactionType?.['@type']) &&
       Number.isSafeInteger(stats.userInteractionCount) && stats.userInteractionCount >= 0) {
     post.views = stats.userInteractionCount;
+  }
+  if (target.kind === 'clip') {
+    const seconds = meta.get('og:video:duration');
+    if (/^[1-9][0-9]{0,3}$/.test(seconds || '')) post.duration = Number(seconds);
+    const creator = video?.creator;
+    if (login && creator?.['@type'] === 'Person' && creator.url === post.author.url) {
+      post.author.avatar_url = image(creator.image, true);
+      // reviewedBy describes a metadata reviewer, not a partner badge.
+      const follows = creator.interactionStatistic;
+      if (/^https?:\/\/schema\.org\/FollowAction$/.test(follows?.interactionType?.['@type']) &&
+          Number.isSafeInteger(follows.userInteractionCount) && follows.userInteractionCount >= 0) {
+        post.author.followers = follows.userInteractionCount;
+      }
+    }
+    const description = meta.get('og:description') || '';
+    const prefix = 'Watch ' + name + "'s ";
+    const ending = ' clip titled "' + post.text + '" on Twitch.';
+    if (description.startsWith(prefix) && description.endsWith(ending)) {
+      const category = description.slice(prefix.length, -ending.length).trim();
+      if (category && category.length <= 120) post.category = category;
+    }
   }
   return post;
 }
