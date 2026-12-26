@@ -35,6 +35,39 @@
 
 ## [Self-Hosting Guide](https://docs.fxembed.com/deployment)
 
+## Custom Discord cards
+
+This fork can render X, Bluesky, Instagram, TikTok, Threads, Mastodon and Twitch links in one Discord card layout. Set `CUSTOM_EMBED_HOST` to your public hostname to opt in. On that host, Discord gets the post preview and normal browsers open the original platform. The stock routes and layout remain available on your other configured hosts.
+
+### Run locally with Node
+
+Use a supported, fully patched Node.js LTS release (Node 24 or newer).
+
+```sh
+cp .env.example .env
+cp wrangler.example.toml wrangler.toml
+npm ci
+npm run build:atmosphere
+npm run build-local
+npm run start:node
+```
+
+Before building, set both `CUSTOM_EMBED_HOST` and `STANDARD_DOMAIN_LIST` in `.env` to your hostname, for example `embeds.example.com`. Rebuild after changing either setting. The Node origin binds to `127.0.0.1:8787` by default (`PORT` overrides the port). A TLS reverse proxy should preserve your configured Host header. The same custom host setting also works with the upstream Worker build.
+
+| Platform | Path on your embed host |
+| --- | --- |
+| X / Twitter | `/NAME/status/ID` |
+| Bluesky | `/bluesky/profile/NAME.bsky.social/post/KEY` |
+| Instagram | `/instagram/p/CODE` or `/instagram/reel/CODE` |
+| TikTok | `/tiktok/@NAME/video/ID` or `/tiktok/@NAME/photo/ID` |
+| Threads | `/threads/@NAME/post/CODE` |
+| Mastodon | `/mastodon/@NAME/ID` for `mastodon.social` |
+| Twitch | `/twitch/NAME`, `/twitch/videos/ID` or `/twitch/clip/SLUG` |
+
+These custom previews use public metadata. Login-gated posts and rate-limited provider responses may be unavailable. Twitch uses a poster and the original Twitch link without a player iframe. TikTok media that requires the upstream cookie-bearing video proxy uses the public poster when available. Sites that require arbitrary external instance URLs are outside these custom routes.
+
+The fork builds on FxEmbed by dangered wolf and the upstream contributors. The [MIT license](LICENSE.md) and upstream credits apply.
+
 ## Docker
 
 FxEmbed is a Cloudflare Worker, so the Docker image runs the local Workers runtime through Wrangler rather than starting a plain Node.js server. The image uses `node:24-bookworm-slim` because Wrangler's `workerd` binary is glibc-linked and does not run reliably on Alpine/musl.

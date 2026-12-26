@@ -169,6 +169,9 @@ export const twitterFetch = async (
 
       headers['x-csrf-token'] = csrfToken;
       headers['x-twitter-active-user'] = 'yes';
+      // Keep guest activation and the data request on the same anonymous client identity.
+      headers['User-Agent'] = activeGuestState.tokenHeaders['User-Agent'];
+      headers['sec-ch-ua'] = activeGuestState.tokenHeaders['sec-ch-ua'];
       headers['x-guest-token'] = guestToken;
     } else {
       headers['x-twitter-active-user'] = 'yes';

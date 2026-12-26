@@ -1,0 +1,179 @@
+import {
+  counts, creationTime, displayText, escapedHtml, quoteParts, renderDiscordCard, utcTime, visibleText
+} from './customDiscordCard.mjs';
+import { fetchTwitchPublic, twitchTarget } from './twitchPublic.mjs';
+
+const HANDLE = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,62}$/;
+
+function handleOf(value) {
+  return typeof value === 'string' && HANDLE.test(value) ? value : '';
+}
+
+function pathTarget(pathname) {
+  let match = /^\/bluesky\/profile\/([A-Za-z0-9-]{1,63}\.bsky\.social)\/post\/([a-z2-7]{13})\/?$/.exec(pathname);
+  if (match) {
+    const [, handle, id] = match;
+    return { provider: 'bluesky', label: 'Bluesky', id, post: 'https://bsky.app/profile/' + handle + '/post/' + id,
+      api: '/blueskyapi/2/status/' + handle + '/' + id };
+  }
+  match = /^\/instagram\/(p|reel|tv)\/([A-Za-z0-9_-]{1,24})\/?$/.exec(pathname);
+  if (match) {
+    const [, type, id] = match;
+    return { provider: 'instagram', label: 'Instagram', id, post: 'https://www.instagram.com/' + type + '/' + id + '/',
+      api: '/atmosphere/2/instagram/status/' + id };
+  }
+  match = /^\/tiktok\/@([A-Za-z0-9_.]{1,32})\/(video|photo)\/([0-9]{1,22})\/?$/.exec(pathname);
+  if (match) {
+    const [, handle, type, id] = match;
+    return { provider: 'tiktok', label: 'TikTok', id, post: 'https://www.tiktok.com/@' + handle + '/' + type + '/' + id,
+      api: '/atmosphere/2/tiktok/status/' + id };
+  }
+  match = /^\/threads\/@([A-Za-z0-9_.]{1,32})\/post\/([A-Za-z0-9_-]{1,24})\/?$/.exec(pathname);
+  if (match) {
+    const [, handle, id] = match;
+    return { provider: 'threads', label: 'Threads', id, post: 'https://www.threads.com/@' + handle + '/post/' + id,
+      api: '/atmosphere/2/threads/status/' + id };
+  }
+  match = /^\/mastodon(?:\/mastodon\.social)?\/@([A-Za-z0-9_]{1,32})\/([0-9]{1,22})\/?$/.exec(pathname);
+  if (match) {
+    const [, handle, id] = match;
+    return { provider: 'mastodon', label: 'Mastodon', id, post: 'https://mastodon.social/@' + handle + '/' + id,
+      api: '/atmosphere/2/mastodon/mastodon.social/status/' + id };
+  }
+  const twitch = twitchTarget(pathname);
+  if (twitch && /^https:\/\/(?:www|clips)\.twitch\.tv\//.test(twitch.url)) {
+    return { provider: 'twitch', label: 'Twitch', post: twitch.url };
+  }
+}
+
+function profileLink(provider, handle) {
+  if (!handle) return '';
+  switch (provider) {
+    case 'bluesky': return /^[A-Za-z0-9-]+\.bsky\.social$/.test(handle) ? 'https://bsky.app/profile/' + handle : '';
+    case 'instagram': return 'https://www.instagram.com/' + handle + '/';
+    case 'tiktok': return 'https://www.tiktok.com/@' + handle;
+    case 'threads': return 'https://www.threads.com/@' + handle;
+    case 'mastodon': return 'https://mastodon.social/@' + handle;
+    case 'twitch': return /^[A-Za-z0-9_]{1,25}$/.test(handle) ? 'https://www.twitch.tv/' + handle : '';
+  }
+}
+
+const mediaDomains = {
+  bluesky: ['cdn.bsky.app', 'video.bsky.app'],
+  instagram: ['cdninstagram.com', 'fbcdn.net'],
+  tiktok: ['tiktokcdn.com', 'tiktokcdn-us.com', 'tiktokcdn-eu.com', 'byteimg.com'],
+  threads: ['cdninstagram.com', 'fbcdn.net'],
+  mastodon: ['files.mastodon.social'],
+  twitch: ['static-cdn.jtvnw.net', 'clips-media-assets2.twitch.tv']
+};
+
+function platformMedia(provider, value, role) {
+  if (typeof value !== 'string' || value.length > 2000) return;
+  let url;
+  try { url = new URL(value); } catch { return; }
+  if (url.protocol !== 'https:' || url.username || url.password || url.port || url.hash) return;
+  if (!mediaDomains[provider]?.some(host => url.hostname === host ||
+      (['instagram', 'threads', 'tiktok'].includes(provider) && url.hostname.endsWith('.' + host)))) return;
+  if (provider === 'twitch' &&
+      !/^\/(?:jtv_user_pictures|cf_vods|twitch-video-assets|previews)\//.test(url.pathname) &&
+      url.hostname !== 'clips-media-assets2.twitch.tv') return;
+  if (role === 'video' && !/\.(?:mp4|webm|mov)$/i.test(url.pathname)) return;
+  if (role !== 'video' && /\.(?:mp4|webm|mov|m3u8)$/i.test(url.pathname)) return;
+  return url.href;
+}
+
+function platformEntries(provider, media) {
+  const values = Array.isArray(media?.all) ? media.all :
+    [ ...(Array.isArray(media?.photos) ? media.photos : []), ...(Array.isArray(media?.videos) ? media.videos : []) ];
+  return values.slice(0, 10).flatMap(entry => {
+    const source = entry?.url;
+    const image = platformMedia(provider, entry?.thumbnail_url, 'image');
+    const video = provider !== 'tiktok' && platformMedia(provider, source, 'video');
+    if (video) return [{ url: video, poster: image }];
+    // TikTok video URLs can carry an upstream /proxy URL, including a request cookie.
+    const picture = image || (entry?.type !== 'video' && platformMedia(provider, source, 'image'));
+    return picture ? [{ url: picture, poster: picture }] : [];
+  });
+}
+
+function decodeChunks(parts) {
+  const decoder = new TextDecoder();
+  return parts.map(part => decoder.decode(part, { stream: true })).join('') + decoder.decode();
+}
+
+async function parseStockResponse(response) {
+  if (!response.ok || !response.body) { await response.body?.cancel(); return null; }
+  const reader = response.body.getReader();
+  const parts = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const row = await reader.read();
+      if (row.done) break;
+      size += row.value.length;
+      if (size > 524288) { await reader.cancel(); return null; }
+      parts.push(row.value);
+    }
+    return JSON.parse(decodeChunks(parts))?.status ?? null;
+  } finally { reader.releaseLock(); }
+}
+
+function preview(target, post) {
+  const title = visibleText(post.author?.name).slice(0, 140) || target.label;
+  const text = displayText(post).slice(0, 12000);
+  const timestamp = creationTime(post);
+  const quote = quoteParts(post.quote, handleOf);
+  const entries = platformEntries(target.provider, post.media);
+  const engagement = counts(post);
+  const fields = { 'og:title': title, 'og:description': [text, quote.plain, engagement, timestamp ? utcTime(timestamp) : ''].filter(Boolean).join('\n\n'),
+    'og:url': target.post, 'og:type': 'website', 'theme-color': '#a855f7', 'twitter:card': 'summary_large_image' };
+  const poster = entries.find(item => item.poster)?.poster;
+  if (poster) fields['og:image'] = poster;
+  const metadata = Object.entries(fields).map(([key, value]) => '<meta property="' + key + '" content="' + escapedHtml(value) + '">').join('');
+  const handle = handleOf(post.author?.screen_name);
+  const card = renderDiscordCard({
+    name: title.replace(/\n/g, ' '),
+    handle,
+    profile: profileLink(target.provider, handle),
+    avatar: platformMedia(target.provider, post.author?.avatar_url, 'avatar'),
+    caption: text,
+    quote: quote.rendered,
+    entries,
+    engagement,
+    timestamp,
+    postUrl: target.post,
+    fallbackLabel: 'View on ' + target.label
+  });
+  return new Response('<!doctype html><html><head><meta charset="utf-8">' + metadata + card + '</head><body></body></html>', {
+    headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=120', vary: 'User-Agent', 'content-security-policy': "default-src 'none'; base-uri 'none'; form-action 'none'" }
+  });
+}
+
+export function withPlatformRoutes(worker, publicHost) {
+  return {
+    ...worker,
+    async fetch(request, env, context) {
+      const url = new URL(request.url);
+      const target = url.hostname === publicHost && pathTarget(url.pathname);
+      if (!target || !['GET', 'HEAD'].includes(request.method)) return worker.fetch(request, env, context);
+      const userAgent = request.headers.get('user-agent') || '';
+      if (!/Discordbot\b/i.test(userAgent)) return new Response(null, {
+        status: 302, headers: { location: target.post, 'cache-control': 'no-store', vary: 'User-Agent' }
+      });
+      try {
+        const post = target.provider === 'twitch'
+          ? await fetchTwitchPublic(url.pathname)
+          : await parseStockResponse(await worker.fetch(new Request('https://localhost' + target.api, {
+              headers: { 'user-agent': 'FxEmbed (+https://' + publicHost + ')', accept: 'application/json' },
+              signal: request.signal
+            }), Object.freeze({}), context));
+        if (post?.provider === target.provider && post.author && (!target.id || post.id === target.id)) {
+          return preview(target, post);
+        }
+      } catch {
+        return new Response('Preview unavailable', { status: 502, headers: { 'cache-control': 'no-store' } });
+      }
+      return new Response('Public preview unavailable', { status: 404, headers: { 'cache-control': 'no-store' } });
+    }
+  };
+}

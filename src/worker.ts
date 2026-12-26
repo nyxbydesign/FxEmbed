@@ -6,6 +6,7 @@ import { rewriteFramesIntegration } from 'toucan-js';
 
 import { Strings } from './strings';
 import { Constants } from './constants';
+import { withPlatformRoutes } from './embed/platforms.mjs';
 import {
   setBlueskyProviderEnv,
   setBlueskyProxyRuntime
@@ -302,7 +303,7 @@ app.all('/error', async c => {
   return c.body('', 400);
 });
 
-export default {
+const worker = {
   async fetch(request: Request, env: Env, ctx: ExecutionContext) {
     try {
       return await app.fetch(request, env, ctx);
@@ -337,3 +338,7 @@ export default {
     }
   }
 };
+
+export default Constants.CUSTOM_EMBED_HOST
+  ? withPlatformRoutes(worker, Constants.CUSTOM_EMBED_HOST)
+  : worker;

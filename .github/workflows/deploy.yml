@@ -64,6 +64,7 @@ jobs:
         uses: cloudflare/wrangler-action@v4
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CUSTOM_EMBED_HOST: ${{ vars.CUSTOM_EMBED_HOST }}
           STANDARD_DOMAIN_LIST: ${{ vars.STANDARD_DOMAIN_LIST }}
           STANDARD_BSKY_DOMAIN_LIST: ${{ vars.STANDARD_BSKY_DOMAIN_LIST }}
           STANDARD_TIKTOK_DOMAIN_LIST: ${{ vars.STANDARD_TIKTOK_DOMAIN_LIST }}

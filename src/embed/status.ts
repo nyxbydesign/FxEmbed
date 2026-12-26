@@ -41,6 +41,7 @@ import {
   keepsClassicPlayerEmbed,
   renderComponentEmbed
 } from './components';
+import { renderCustomDiscordX } from './customDiscordX.mjs';
 
 /* Embed pages are only ever meant to be parsed for <meta> tags; they never need to run script.
    The component embed uses a non-executable `application/json` script block, which this allows. */
@@ -169,13 +170,25 @@ export const handleStatus = async (
 
   /* Component embeds replace the activity embed. When every post gets one, we know that before
      fetching; otherwise it depends on the post, so fetch with the translation in case it's needed. */
-  const shouldUseComponentEmbed = getShouldUseComponentEmbed(userAgent || '', flags);
-  if (shouldUseComponentEmbed) {
+  const useCustomDiscord =
+    provider === DataProvider.Twitter &&
+    isDiscord &&
+    new URL(c.req.url).hostname === Constants.CUSTOM_EMBED_HOST &&
+    !flags.direct &&
+    !flags.gallery &&
+    !flags.api &&
+    !flags.archive &&
+    !flags.textOnly &&
+    !flags.forceInstantView &&
+    !flags.horizon;
+  const shouldUseComponentEmbed =
+    !useCustomDiscord && getShouldUseComponentEmbed(userAgent || '', flags);
+  if (shouldUseComponentEmbed || useCustomDiscord) {
     useActivity = false;
   }
   /* The activity embed requests the translation itself, so only fetch it here when it's needed */
   const fetchLanguage =
-    !shouldUseComponentEmbed && (useActivity || (!flags.noActivity && isDiscord))
+    !shouldUseComponentEmbed && !useCustomDiscord && (useActivity || (!flags.noActivity && isDiscord))
       ? undefined
       : language;
 
@@ -997,7 +1010,7 @@ export const handleStatus = async (
     Strings.BASE_HTML.format({
       runtime: formatRuntime(),
       lang: `lang="${lang}"`,
-      headers: headers.join(''),
+      headers: useCustomDiscord ? renderCustomDiscordX(headers.join(''), status) : headers.join(''),
       body: ivbody
     }).replace(/>(\s+)</gm, '><')
   );

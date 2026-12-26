@@ -61,9 +61,14 @@ export const renderVideo = (
   }
 
   let url = video.url;
+  const useDirectCustomDiscordMedia =
+    status.provider === DataProvider.Twitter &&
+    Boolean(userAgent?.includes('Discordbot')) &&
+    new URL(properties.context.req.url).hostname === Constants.CUSTOM_EMBED_HOST;
 
   if (
     status.provider !== DataProvider.Bluesky &&
+    !useDirectCustomDiscordMedia &&
     shouldTranscodeGif(properties.context) &&
     video.type === 'gif'
   ) {
@@ -89,7 +94,8 @@ export const renderVideo = (
         : getVideoTranscodeDomainBluesky(status.id);
     url = `https://${domain}${new URL(url).pathname}`;
   } else if (
-    experimentCheck(Experiment.VIDEO_REDIRECT_WORKAROUND, !!Constants.API_HOST_LIST) &&
+    !useDirectCustomDiscordMedia &&
+    experimentCheck(Experiment.VIDEO_REDIRECT_WORKAROUND, !!Constants.API_HOST_LIST[0]) &&
     (userAgent?.includes('Discordbot') || userAgent?.includes('TelegramBot')) &&
     status.provider !== DataProvider.TikTok
   ) {

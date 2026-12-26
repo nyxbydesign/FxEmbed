@@ -15,6 +15,7 @@
     "log": "wrangler tail",
     "tail": "wrangler tail",
     "dev": "wrangler dev --local",
+    "start:node": "node --env-file-if-exists=.env tools/serve-node.mjs",
     "reload": "wrangler deploy --no-bundle && wrangler tail",
     "prettier": "prettier --write .",
     "lint:eslint": "eslint --max-warnings=0 src && npm run lint:eslint -w @fxembed/atmosphere",

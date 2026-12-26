@@ -1,5 +1,6 @@
 export const Constants = {
   /* Populated from process.env (.env under Bun/Node, or each key inlined by esbuild for Workers). */
+  CUSTOM_EMBED_HOST: (process.env.CUSTOM_EMBED_HOST ?? '').trim().toLowerCase(),
   STANDARD_DOMAIN_LIST: (process.env.STANDARD_DOMAIN_LIST ?? '').split(','),
   STANDARD_BSKY_DOMAIN_LIST: (process.env.STANDARD_BSKY_DOMAIN_LIST ?? '').split(','),
   STANDARD_TIKTOK_DOMAIN_LIST: (process.env.STANDARD_TIKTOK_DOMAIN_LIST ?? '').split(','),

@@ -2,6 +2,7 @@
 declare namespace NodeJS {
   interface ProcessEnv {
     STANDARD_DOMAIN_LIST?: string;
+    CUSTOM_EMBED_HOST?: string;
     STANDARD_BSKY_DOMAIN_LIST?: string;
     STANDARD_TIKTOK_DOMAIN_LIST?: string;
     STANDARD_INSTAGRAM_DOMAIN_LIST?: string;

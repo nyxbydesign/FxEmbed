@@ -39,6 +39,7 @@ const releaseName = `${workerName}-${gitBranch}-${gitCommit}-${new Date()
 
 let envVariables = [
   'STANDARD_DOMAIN_LIST',
+  'CUSTOM_EMBED_HOST',
   'STANDARD_BSKY_DOMAIN_LIST',
   'STANDARD_TIKTOK_DOMAIN_LIST',
   'STANDARD_INSTAGRAM_DOMAIN_LIST',

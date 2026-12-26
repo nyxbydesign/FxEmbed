@@ -9,6 +9,7 @@ export const WORKER_TEST_PROCESS_ENV = {
   GALLERY_DOMAINS: 'g.fxtwitter.com,g.twittpr.com,g.fixupx.com',
   FORCE_MOSAIC_DOMAINS: 'm.fxtwitter.com,m.twittpr.com,m.fixupx.com',
   OLD_EMBED_DOMAINS: 'o.fxtwitter.com,o.twittpr.com,o.fixupx.com',
+  CUSTOM_EMBED_HOST: '',
   STANDARD_DOMAIN_LIST: 'fxtwitter.com,fixupx.com,twittpr.com',
   STANDARD_TIKTOK_DOMAIN_LIST: 'dxtiktok.com,cocktiktok.com',
   STANDARD_INSTAGRAM_DOMAIN_LIST: '67instagram.com',
