@@ -66,5 +66,15 @@
     "i18next": "^27.2.13",
     "i18next-icu": "^2.7.1",
     "zod": "^4.6.7"
+  },
+  "overrides": {
+    "miniflare@5.20260815.0-alpha": {
+      "sharp": "0.35.5",
+      "undici": "7.30.5",
+      "ws": "8.23.1"
+    },
+    "@cloudflare/vitest-pool-workers": {
+      "zod": "4.6.7"
+    }
   }
 }
