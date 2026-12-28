@@ -1,0 +1,36 @@
+name: Worker checks
+
+on:
+  pull_request:
+    branches: [gothgirl]
+  push:
+    branches: [gothgirl]
+
+permissions:
+  contents: read
+
+jobs:
+  worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Build Atmosphere and bundle the worker locally
+        run: |
+          cp wrangler.example.toml wrangler.toml
+          cp .env.example .env
+          cp branding.example.json branding.json
+          npm run build:atmosphere
+          npm run build-local
+          test -s dist/worker.js
+      - name: Test embed priority and photo selection with mocked responses
+        run: ./node_modules/.bin/vitest run test/twitter.embedPriority.test.ts test/twitter.photoSelection.test.ts
