@@ -68,6 +68,9 @@
     "zod": "^4.6.7"
   },
   "overrides": {
+    "@sentry/bundler-plugins": {
+      "glob": "15.0.21"
+    },
     "miniflare@5.20260815.0-alpha": {
       "sharp": "0.35.5",
       "undici": "7.30.5",
